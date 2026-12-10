@@ -7,6 +7,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b0c10" />
   <title>肌戰 PumpBattle — 肌佬救世界！</title>
+  <!-- Preload all 5 Boss cards immediately on load -->
+  <link rel="preload" as="image" href="chest.png?v=2" />
+  <link rel="preload" as="image" href="back.png?v=2" />
+  <link rel="preload" as="image" href="legs.png?v=2" />
+  <link rel="preload" as="image" href="shoulders.png?v=2" />
+  <link rel="preload" as="image" href="arms.png?v=2" />
   <style>
     :root {
       --bg-dark: #090a0f;
@@ -14,15 +20,14 @@
       --bg-card-elevated: #1a1e2c;
       --gold: #eab308;
       --gold-light: #fde047;
-      --gold-dark: #a16207;
       --crimson: #ef4444;
-      --crimson-dark: #991b1b;
       --emerald: #10b981;
       --cyan: #38bdf8;
+      --purple: #a855f7;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      --border-gold: rgba(234, 179, 8, 0.35);
-      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(234, 179, 8, 0.38);
+      --border-subtle: rgba(255, 255, 255, 0.09);
     }
 
     * {
@@ -50,69 +55,99 @@
       display: flex;
       flex-direction: column;
       position: relative;
-      padding-bottom: 24px;
     }
 
+    /* Top Header */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 16px;
-      background: rgba(19, 22, 32, 0.92);
+      padding: 10px 12px;
+      background: rgba(19, 22, 32, 0.96);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border-gold);
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 50;
+      gap: 6px;
     }
 
     .brand-title {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 900;
-      letter-spacing: 0.5px;
       background: linear-gradient(90deg, #fde047, #eab308, #f59e0b);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
     .brand-sub {
-      font-size: 11px;
+      font-size: 10px;
       color: var(--text-muted);
-      letter-spacing: 1px;
     }
 
     .icon-btn {
       background: var(--bg-card-elevated);
       border: 1px solid var(--border-gold);
       color: var(--gold-light);
-      border-radius: 10px;
-      padding: 7px 11px;
-      font-size: 13px;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
     }
 
     .screen {
       display: none;
-      padding: 16px;
-      animation: fadeIn 0.22s ease;
+      padding: 14px;
+      animation: fadeIn 0.2s ease;
     }
 
     .screen.active {
       display: block;
     }
 
+    /* Battle screen uses locked viewport height so top HUD stays pinned while workout scrolls */
+    #screen-battle.active {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 54px);
+      padding: 10px 12px 0 12px;
+      overflow: hidden;
+    }
+
+    .battle-fixed-hud {
+      flex-shrink: 0;
+      z-index: 20;
+      background: var(--bg-dark);
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(234, 179, 8, 0.22);
+    }
+
+    .battle-scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 2px 36px 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Hero Banner on Home */
     .hero-card {
       background: linear-gradient(145deg, #1d2233 0%, #10131c 100%);
       border: 1px solid var(--border-gold);
       border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: center;
@@ -120,8 +155,8 @@
     }
 
     .avatar-ring {
-      width: 68px;
-      height: 68px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
       border: 2px solid var(--gold);
       overflow: hidden;
@@ -130,7 +165,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 28px;
+      font-size: 26px;
     }
 
     .avatar-ring img {
@@ -141,8 +176,8 @@
 
     .hero-stats {
       display: flex;
-      gap: 8px;
-      margin-top: 8px;
+      gap: 6px;
+      margin-top: 6px;
       flex-wrap: wrap;
     }
 
@@ -155,27 +190,26 @@
       color: var(--gold-light);
     }
 
+    /* Home Main Buttons */
     .home-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
     }
 
     .nav-tile {
       background: linear-gradient(160deg, #1b2030 0%, #121520 100%);
       border: 1px solid var(--border-gold);
       border-radius: 16px;
-      padding: 20px 14px;
+      padding: 16px 12px;
       text-align: left;
       color: var(--text-main);
       cursor: pointer;
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-      position: relative;
-      overflow: hidden;
+      transition: transform 0.1s ease;
     }
 
     .nav-tile:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
     }
 
     .nav-tile.primary-battle {
@@ -185,42 +219,26 @@
       box-shadow: 0 8px 24px rgba(220, 38, 38, 0.28);
     }
 
-    .nav-tile .tile-icon {
-      font-size: 28px;
-      margin-bottom: 8px;
-      display: block;
-    }
+    .nav-tile .tile-icon { font-size: 24px; margin-bottom: 6px; display: block; }
+    .nav-tile .tile-title { font-size: 16px; font-weight: 800; display: block; }
+    .nav-tile .tile-desc { font-size: 11px; color: #cbd5e1; margin-top: 3px; display: block; }
 
-    .nav-tile .tile-title {
-      font-size: 17px;
-      font-weight: 800;
-      display: block;
-    }
-
-    .nav-tile .tile-desc {
-      font-size: 12px;
-      color: #cbd5e1;
-      margin-top: 4px;
-      display: block;
-    }
-
+    /* Cards & Forms */
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 14px;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
     }
 
-    .card-gold {
-      border: 1px solid var(--border-gold);
-    }
+    .card-gold { border: 1px solid var(--border-gold); }
 
     .section-title {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       color: var(--gold-light);
-      margin: 0 0 12px 0;
+      margin: 0 0 10px 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -235,58 +253,76 @@
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      margin-bottom: 10px;
+      gap: 4px;
+      margin-bottom: 8px;
     }
 
-    label {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
+    label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
 
     input, select {
       background: #0d1018;
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 10px;
       color: var(--text-main);
-      padding: 10px 12px;
+      padding: 9px 11px;
       font-size: 14px;
       outline: none;
     }
 
-    input:focus, select:focus {
-      border-color: var(--gold);
-    }
+    input:focus, select:focus { border-color: var(--gold); }
 
+    /* Tactile Buttons with Clear Press Feedback */
     .btn {
       width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
+      padding: 11px 14px;
+      border-radius: 11px;
       border: none;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
+      transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.1s ease, box-shadow 0.1s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:active {
+      transform: scale(0.91) translateY(2px);
+      filter: brightness(1.25);
+    }
+
+    .btn-flash {
+      animation: btnPulseFlash 0.32s ease;
+    }
+
+    @keyframes btnPulseFlash {
+      0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.9); }
+      50% { transform: scale(1.04); box-shadow: 0 0 18px 4px rgba(253, 224, 71, 0.65); }
+      100% { transform: scale(1); box-shadow: none; }
     }
 
     .btn-gold {
       background: linear-gradient(135deg, #facc15 0%, #ca8a04 100%);
       color: #090a0f;
-      box-shadow: 0 4px 14px rgba(234, 179, 8, 0.35);
+      box-shadow: 0 4px 12px rgba(234, 179, 8, 0.35);
     }
 
     .btn-crimson {
       background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
       color: #fff;
-      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
     }
 
     .btn-emerald {
       background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+      color: #fff;
+    }
+
+    .btn-purple {
+      background: linear-gradient(135deg, #a855f7 0%, #6b21a8 100%);
       color: #fff;
     }
 
@@ -297,25 +333,26 @@
     }
 
     .btn-sm {
-      padding: 7px 10px;
+      padding: 6px 9px;
       font-size: 12px;
       border-radius: 8px;
       width: auto;
     }
 
+    /* Battle Day Tabs */
     .day-tabs {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 12px;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
     }
 
     .day-tab {
       flex: 1;
-      min-width: 64px;
-      padding: 9px 6px;
-      border-radius: 10px;
+      min-width: 58px;
+      padding: 7px 4px;
+      border-radius: 9px;
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       color: var(--text-muted);
@@ -323,49 +360,49 @@
       font-weight: 700;
       text-align: center;
       cursor: pointer;
-      white-space: nowrap;
     }
 
     .day-tab.active {
-      background: linear-gradient(180deg, rgba(234,179,8,0.22), rgba(234,179,8,0.06));
+      background: linear-gradient(180deg, rgba(234,179,8,0.24), rgba(234,179,8,0.06));
       border-color: var(--gold);
       color: var(--gold-light);
     }
 
+    /* Compact Fixed Boss HUD */
     .boss-arena {
       background: linear-gradient(180deg, #1e1624 0%, #10131c 100%);
       border: 1.5px solid var(--gold);
-      border-radius: 18px;
-      padding: 14px;
-      margin-bottom: 14px;
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 8px;
       position: relative;
-      overflow: hidden;
     }
 
     .boss-arena.overdrive {
       border-color: #a855f7;
-      box-shadow: 0 0 24px rgba(168, 85, 247, 0.35);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.35);
+    }
+
+    .boss-arena.coop-mode {
+      border-color: #38bdf8;
     }
 
     .boss-visual-wrap {
       display: flex;
-      gap: 14px;
+      gap: 10px;
       align-items: center;
     }
 
     .boss-card-art {
-      width: 112px;
-      height: 150px;
-      border-radius: 12px;
+      width: 84px;
+      height: 112px;
+      border-radius: 10px;
       border: 2px solid var(--gold);
       background: #0d0f17;
       flex-shrink: 0;
       position: relative;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      cursor: zoom-in;
     }
 
     .boss-card-art img {
@@ -375,31 +412,42 @@
       display: block;
     }
 
+    .zoom-hint {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      background: rgba(0, 0, 0, 0.72);
+      color: var(--gold-light);
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
     .boss-card-art.shake {
       animation: bossHit 0.35s ease;
     }
 
     @keyframes bossHit {
       0%, 100% { transform: translateX(0); filter: brightness(1); }
-      25% { transform: translateX(-8px) rotate(-2deg); filter: brightness(2.2) sepia(1) hue-rotate(-30deg); }
+      25% { transform: translateX(-8px) rotate(-2deg); filter: brightness(2.4) sepia(1) hue-rotate(-30deg); }
       50% { transform: translateX(8px) rotate(2deg); }
       75% { transform: translateX(-4px); }
     }
 
     .hp-bar-bg {
       width: 100%;
-      height: 14px;
+      height: 12px;
       background: #090b10;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.15);
       overflow: hidden;
-      margin: 6px 0;
+      margin: 4px 0;
     }
 
     .hp-bar-fill {
       height: 100%;
       background: linear-gradient(90deg, #dc2626, #f59e0b);
-      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: width 0.3s ease;
     }
 
     .hp-bar-fill.overdrive-fill {
@@ -408,36 +456,36 @@
 
     .rage-bar-bg {
       width: 100%;
-      height: 7px;
+      height: 6px;
       background: #090b10;
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 4px;
+      margin-top: 3px;
     }
 
     .rage-bar-fill {
       height: 100%;
       background: linear-gradient(90deg, #38bdf8, #fde047);
-      transition: width 0.3s ease;
+      transition: width 0.25s ease;
     }
 
     .dmg-popup {
       position: absolute;
-      right: 18px;
-      top: 14px;
-      font-size: 22px;
+      right: 14px;
+      top: 10px;
+      font-size: 20px;
       font-weight: 900;
       color: #fde047;
-      text-shadow: 0 2px 10px rgba(239, 68, 68, 0.9);
+      text-shadow: 0 2px 10px rgba(239, 68, 68, 0.95);
       pointer-events: none;
-      animation: floatUp 0.95s ease forwards;
-      z-index: 20;
+      animation: floatUp 0.9s ease forwards;
+      z-index: 30;
     }
 
     @keyframes floatUp {
       0% { opacity: 1; transform: translateY(0) scale(0.9); }
-      40% { transform: translateY(-16px) scale(1.15); }
-      100% { opacity: 0; transform: translateY(-38px) scale(1); }
+      40% { transform: translateY(-14px) scale(1.18); }
+      100% { opacity: 0; transform: translateY(-34px) scale(1); }
     }
 
     .timer-strip {
@@ -446,33 +494,31 @@
       justify-content: space-between;
       background: #141824;
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      gap: 8px;
+      border-radius: 10px;
+      padding: 7px 10px;
+      gap: 6px;
     }
 
     .rest-banner {
-      background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), rgba(56, 189, 248, 0.15));
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.16));
       border: 1px solid var(--emerald);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-top: 6px;
       display: none;
       align-items: center;
       justify-content: space-between;
     }
 
-    .rest-banner.active {
-      display: flex;
-    }
+    .rest-banner.active { display: flex; }
 
+    /* Exercise Cards */
     .ex-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 10px;
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 9px;
     }
 
     .ex-card.done {
@@ -484,27 +530,24 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 8px;
     }
 
-    .ex-name {
-      font-size: 15px;
-      font-weight: 800;
-    }
+    .ex-name { font-size: 14px; font-weight: 800; }
 
     .stepper-row {
       display: grid;
       grid-template-columns: 1fr 1fr auto;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
     }
 
     .stepper-box {
       background: #0d1018;
       border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 6px 8px;
+      border-radius: 9px;
+      padding: 5px 6px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -514,59 +557,72 @@
       background: #1e2436;
       color: var(--text-main);
       border: none;
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 6px;
       font-weight: 800;
       cursor: pointer;
     }
 
-    .stepper-val {
-      font-size: 13px;
-      font-weight: 800;
-      text-align: center;
+    .stepper-val { font-size: 12px; font-weight: 800; text-align: center; }
+
+    /* Co-op Active Player Switcher */
+    .coop-bar {
+      display: none;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--cyan);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
-    .album-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .coop-bar.active { display: flex; }
+
+    /* Fullscreen Boss Card Lightbox */
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.94);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+      cursor: zoom-out;
     }
 
-    .album-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border-gold);
-      border-radius: 12px;
-      overflow: hidden;
+    .lightbox-overlay.active { display: flex; }
+
+    .lightbox-overlay img {
+      max-width: 94vw;
+      max-height: 80vh;
+      border-radius: 16px;
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 0 40px rgba(234, 179, 8, 0.45);
     }
 
-    .album-item img {
-      width: 100%;
-      height: 165px;
-      object-fit: cover;
-      display: block;
-    }
-
-    .album-meta {
-      padding: 8px;
-      font-size: 11px;
-      color: var(--text-muted);
-    }
+    /* Album & Modals */
+    .album-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .album-item { background: var(--bg-card); border: 1px solid var(--border-gold); border-radius: 12px; overflow: hidden; }
+    .album-item img { width: 100%; height: 165px; object-fit: cover; display: block; }
+    .album-meta { padding: 8px; font-size: 11px; color: var(--text-muted); }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(0, 0, 0, 0.84);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 100;
+      z-index: 120;
     }
 
-    .modal-backdrop.active {
-      display: flex;
-    }
+    .modal-backdrop.active { display: flex; }
 
     .modal-box {
       width: 100%;
@@ -581,18 +637,37 @@
   </style>
 </head>
 <body>
+  <!-- Hidden Preload Images so switching days shows Boss art instantaneously -->
+  <div style="display:none;" aria-hidden="true">
+    <img src="chest.png?v=2" alt="" />
+    <img src="back.png?v=2" alt="" />
+    <img src="legs.png?v=2" alt="" />
+    <img src="shoulders.png?v=2" alt="" />
+    <img src="arms.png?v=2" alt="" />
+  </div>
+
+  <!-- Fullscreen Boss Card Lightbox -->
+  <div class="lightbox-overlay" id="bossLightbox" onclick="closeBossLightbox()">
+    <img id="lightboxImg" src="" alt="Boss Card Fullscreen" />
+    <div style="color:var(--gold-light); font-weight:800; font-size:15px; margin-top:12px;" id="lightboxCaption"></div>
+    <div style="color:var(--text-muted); font-size:12px; margin-top:4px;">點擊畫面任何位置縮返細圖</div>
+  </div>
+
   <div class="app-shell">
+    <!-- Top Bar -->
     <div class="topbar">
       <div>
         <div class="brand-title">⚔️ 肌戰 PumpBattle</div>
         <div class="brand-sub">肌佬救世界！</div>
       </div>
-      <div style="display:flex; gap:6px; align-items:center;">
+      <div style="display:flex; gap:4px; align-items:center;">
+        <button class="icon-btn" id="bgmToggleBtn" onclick="toggleBgm()">🎵 BGM關</button>
         <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()">🔊 音效開</button>
         <button class="icon-btn" id="homeNavBtn" style="display:none;" onclick="goScreen('home')">🏠 主頁</button>
       </div>
     </div>
 
+    <!-- SCREEN 1: HOME -->
     <div id="screen-home" class="screen active">
       <div class="hero-card">
         <div class="avatar-ring" id="homeAvatarBox">💪</div>
@@ -610,35 +685,42 @@
       <div class="home-grid">
         <button class="nav-tile primary-battle" onclick="goScreen('battle')">
           <span class="tile-icon">⚔️</span>
-          <span class="tile-title">開始戰鬥（操練討伐）</span>
-          <span class="tile-desc">胸 / 背 / 腳 / 肩 / 手臂五大 Boss · 動態 HP · 方案 A 超頻加操</span>
+          <span class="tile-title">開始戰鬥（單人／雙人合作討伐）</span>
+          <span class="tile-desc">固定上方戰況 HUD · 點擊卡牌全螢幕 · 破甲必殺 · 方案 A 超頻</span>
         </button>
 
         <button class="nav-tile" onclick="goScreen('profile')">
           <span class="tile-icon">🪪</span>
           <span class="tile-title">個人資料</span>
-          <span class="tile-desc">身高體重自動計 BMI、體脂率與最新體態照</span>
+          <span class="tile-desc">身高體重計 BMI、體脂率與體態頭像</span>
+        </button>
+
+        <button class="nav-tile" onclick="goScreen('leaderboard')">
+          <span class="tile-icon">🏆</span>
+          <span class="tile-title">好友排行榜</span>
+          <span class="tile-desc">加入戰友對戰碼，比較輸出戰績</span>
         </button>
 
         <button class="nav-tile" onclick="goScreen('history')">
           <span class="tile-icon">📜</span>
           <span class="tile-title">歷史戰績</span>
-          <span class="tile-desc">追溯每次課表、總輸出傷害與戰鬥時長</span>
+          <span class="tile-desc">追溯每次課表、傷害與戰鬥時長</span>
         </button>
 
-        <button class="nav-tile" style="grid-column: span 2;" onclick="goScreen('album')">
+        <button class="nav-tile" onclick="goScreen('album')">
           <span class="tile-icon">📸</span>
-          <span class="tile-title">體態相簿（進化圖鑑）</span>
-          <span class="tile-desc">按日期翻看每次操練後拍下嘅充血體態變化</span>
+          <span class="tile-title">體態相簿</span>
+          <span class="tile-desc">按日期翻看操練後體態進化照片</span>
         </button>
       </div>
     </div>
 
+    <!-- SCREEN 2: PROFILE -->
     <div id="screen-profile" class="screen">
       <div class="card card-gold">
         <h3 class="section-title">🪪 肌佬個人檔案</h3>
         <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
-          <div class="avatar-ring" style="width:78px; height:78px;" id="profileAvatarPreview">💪</div>
+          <div class="avatar-ring" style="width:76px; height:76px;" id="profileAvatarPreview">💪</div>
           <div>
             <label class="btn btn-outline btn-sm" style="cursor:pointer;">
               📷 更換／拍攝體態頭像
@@ -683,109 +765,151 @@
       </div>
     </div>
 
+    <!-- SCREEN 3: BATTLE (Pinned Top HUD + Scrollable Workout List) -->
     <div id="screen-battle" class="screen">
-      <div class="day-tabs" id="dayTabs"></div>
+      <div class="battle-fixed-hud">
+        <!-- 5 Muscle Day Tabs -->
+        <div class="day-tabs" id="dayTabs"></div>
 
-      <div class="boss-arena" id="bossArena">
-        <div id="dmgPopupLayer"></div>
-        <div class="boss-visual-wrap">
-          <div class="boss-card-art" id="bossCardArt"></div>
-          <div style="flex:1; min-width:0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-              <span style="font-size:11px; color:var(--gold); font-weight:800;" id="bossStageTag">PHASE 1 · 部位主宰</span>
-              <span style="font-size:11px; color:var(--text-muted);" id="bossHpLockNote">開戰前改重量自動調校 HP</span>
-            </div>
-            <div style="font-size:17px; font-weight:900; margin-top:2px;" id="bossNameDisplay">巨胸鋼鐵巨獸</div>
+        <!-- Boss Card & HP -->
+        <div class="boss-arena" id="bossArena">
+          <div id="dmgPopupLayer"></div>
+          <div class="boss-visual-wrap">
+            <div class="boss-card-art" id="bossCardArt" onclick="openBossLightbox()"></div>
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:4px;">
+                <span style="font-size:11px; color:var(--gold); font-weight:800;" id="bossStageTag">PHASE 1 · 部位主宰</span>
+                <div style="text-align:right;">
+                  <div style="font-size:10px; color:var(--text-muted);" id="bossHpLockNote">開戰前改重量自動調校HP</div>
+                  <div style="font-size:10px; color:var(--gold-light); font-weight:700;">(HP=總訓練重量)</div>
+                </div>
+              </div>
+              <div style="font-size:16px; font-weight:900; margin-top:1px;" id="bossNameDisplay">巨胸鋼鐵巨獸</div>
 
-            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; margin-top:6px;">
-              <span>HP</span>
-              <span id="bossHpText">9,600 / 9,600</span>
-            </div>
-            <div class="hp-bar-bg">
-              <div class="hp-bar-fill" id="bossHpFill" style="width:100%;"></div>
-            </div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; margin-top:4px;">
+                <span>HP</span>
+                <span id="bossHpText">9,888 / 9,888</span>
+              </div>
+              <div class="hp-bar-bg">
+                <div class="hp-bar-fill" id="bossHpFill" style="width:100%;"></div>
+              </div>
 
-            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--cyan);">
-              <span>⚡ 必殺怒氣槽（滿 100% 觸發 1.5x 必殺技）</span>
-              <span id="ragePctText">0%</span>
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--cyan);">
+                <span>⚡ 破甲怒氣（滿 100% 觸發破甲重擊 +5%）</span>
+                <span id="ragePctText">0%</span>
+              </div>
+              <div class="rage-bar-bg">
+                <div class="rage-bar-fill" id="rageBarFill" style="width:0%;"></div>
+              </div>
             </div>
-            <div class="rage-bar-bg">
-              <div class="rage-bar-fill" id="rageBarFill" style="width:0%;"></div>
-            </div>
+          </div>
+
+          <!-- Overdrive Prompt Banner (Scheme A) -->
+          <div id="overdriveBanner" style="display:none; margin-top:8px; padding:8px; border-radius:10px; background:rgba(168,85,247,0.2); border:1px solid #c084fc;">
+            <div style="font-size:12px; font-weight:800; color:#f3e8ff;">💀 主 Boss 已被擊倒！仲有體力想繼續操？</div>
+            <button class="btn btn-gold btn-sm" style="margin-top:5px;" onclick="activateOverdrive()">🔥 喚醒【方案 A：超頻二階段】繼續打！</button>
           </div>
         </div>
 
-        <div id="overdriveBanner" style="display:none; margin-top:12px; padding:10px; border-radius:12px; background:rgba(168,85,247,0.18); border:1px solid #c084fc;">
-          <div style="font-size:13px; font-weight:800; color:#f3e8ff;">💀 主 Boss 已被擊倒！仲有體力想繼續操？</div>
-          <div style="font-size:11px; color:#ddd6fe; margin:4px 0 8px 0;">啟動【方案 A：超頻狂暴二階段】，喚醒新血條接住你之後所有加操動作！</div>
-          <button class="btn btn-gold btn-sm" onclick="activateOverdrive()">🔥 喚醒超頻二階段繼續打！</button>
+        <!-- Timer + Co-op Toggle Strip -->
+        <div class="timer-strip">
+          <div>
+            <div style="font-size:10px; color:var(--text-muted);">⏱️ 戰鬥時長</div>
+            <div style="font-size:16px; font-weight:900; font-variant-numeric:tabular-nums;" id="battleTimerText">00:00</div>
+          </div>
+          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+            <button class="btn btn-outline btn-sm" id="coopToggleBtn" onclick="toggleCoopMode()">👤 單人模式</button>
+            <label style="font-size:10px; display:flex; align-items:center; gap:2px; cursor:pointer;">
+              <input type="checkbox" id="bypassCooldownChk" /> 免冷卻
+            </label>
+            <button class="btn btn-emerald btn-sm" id="startBattleBtn" onclick="startBattle()">⚔️ 開戰</button>
+            <button class="btn btn-crimson btn-sm" onclick="askConfirmFinish()">🏁 結束結算</button>
+          </div>
+        </div>
+
+        <!-- Co-op Active Turn Switcher -->
+        <div class="coop-bar" id="coopBar">
+          <div style="font-size:11px; color:#bae6fd;">
+            🤝 <strong>雙人合作（2倍HP）</strong>｜P1: <span id="p1DmgText">0</span> · P2: <span id="p2DmgText">0</span>
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-sm" id="p1TurnBtn" onclick="setActiveCoopPlayer(1)">P1 出手</button>
+            <button class="btn btn-sm" id="p2TurnBtn" onclick="setActiveCoopPlayer(2)">P2 出手</button>
+          </div>
+        </div>
+
+        <!-- 90s Rest Timer Banner -->
+        <div class="rest-banner" id="restBanner">
+          <div>
+            <div style="font-size:10px; color:#a7f3d0; font-weight:700;">⏳ 組間休息恢復中（90秒）</div>
+            <div style="font-size:17px; font-weight:900; color:#fff;" id="restTimerText">01:30</div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-outline btn-sm" onclick="resetRestTimer()">重設 90s</button>
+            <button class="btn btn-emerald btn-sm" onclick="skipRestTimer()">⏩ 跳過</button>
+          </div>
         </div>
       </div>
 
-      <div class="timer-strip">
-        <div>
-          <div style="font-size:11px; color:var(--text-muted);">⏱️ 戰鬥時長</div>
-          <div style="font-size:18px; font-weight:900; font-variant-numeric:tabular-nums;" id="battleTimerText">00:00</div>
+      <!-- Scrollable Exercise List -->
+      <div class="battle-scroll-area">
+        <div class="section-title">
+          <span>🏋️ 今日課表 (可隨時改動作/調重量)</span>
+          <span style="font-size:11px; color:var(--text-muted);" id="totalDmgBadge">累計輸出: 0</span>
         </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <label style="font-size:11px; display:flex; align-items:center; gap:3px; cursor:pointer;">
-            <input type="checkbox" id="bypassCooldownChk" /> 測試免冷卻
-          </label>
-          <button class="btn btn-emerald btn-sm" id="startBattleBtn" onclick="startBattle()">⚔️ 開戰</button>
-          <button class="btn btn-crimson btn-sm" onclick="openFinishModal()">🏁 結束結算</button>
-        </div>
-      </div>
+        <div id="exerciseList"></div>
 
-      <div class="rest-banner" id="restBanner">
-        <div>
-          <div style="font-size:11px; color:#a7f3d0; font-weight:700;">⏳ 組間休息恢復中（90秒）</div>
-          <div style="font-size:20px; font-weight:900; color:#fff;" id="restTimerText">01:30</div>
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button class="btn btn-outline btn-sm" onclick="resetRestTimer()">重設 90s</button>
-          <button class="btn btn-emerald btn-sm" onclick="skipRestTimer()">⏩ 跳過</button>
-        </div>
-      </div>
-
-      <div class="section-title">
-        <span>🏋️ 今日課表（可隨時改名／調重量）</span>
-        <span style="font-size:11px; color:var(--text-muted);" id="totalDmgBadge">累計輸出: 0</span>
-      </div>
-      <div id="exerciseList"></div>
-
-      <div class="card card-gold" style="margin-top:14px;">
-        <h3 class="section-title">⚡ 自選補刀／加操連擊（不限部位）</h3>
-        <div class="form-group">
-          <label>選擇預設項目 或 自訂動作名稱</label>
-          <select id="finisherPresetSelect" onchange="onFinisherSelectChange()">
-            <option value="繩索三頭下壓">三頭｜繩索三頭下壓</option>
-            <option value="仰臥槓鈴臂屈伸">三頭｜仰臥槓鈴臂屈伸</option>
-            <option value="啞鈴二頭彎舉">二頭｜啞鈴二頭彎舉</option>
-            <option value="啞鈴錘式彎舉">二頭｜啞鈴錘式彎舉</option>
-            <option value="雙槓撐體 (Dips)">胸/三頭｜雙槓撐體 (Dips)</option>
-            <option value="啞鈴側平舉">肩膊｜啞鈴側平舉</option>
-            <option value="懸垂舉腿">核心｜懸垂舉腿</option>
-            <option value="CUSTOM">✍️ 自訂輸入任何動作名稱...</option>
-          </select>
-        </div>
-        <div class="form-group" id="customFinisherNameWrap" style="display:none;">
-          <label>輸入自訂動作名稱</label>
-          <input type="text" id="customFinisherName" placeholder="例如：器械飛鳥 / 掌上壓 / 農夫走路" />
-        </div>
-        <div class="form-grid">
+        <!-- Universal Finisher Panel -->
+        <div class="card card-gold" style="margin-top:12px;">
+          <h3 class="section-title">⚡ 自選補刀／加操連擊（不限部位）</h3>
           <div class="form-group">
-            <label>重量 (kg)</label>
-            <input type="number" id="finisherWeight" value="25" min="1" max="500" step="0.5" />
+            <label>選擇預設項目 或 自訂動作名稱</label>
+            <select id="finisherPresetSelect" onchange="onFinisherSelectChange()">
+              <option value="繩索三頭下壓">三頭｜繩索三頭下壓</option>
+              <option value="仰臥槓鈴臂屈伸">三頭｜仰臥槓鈴臂屈伸</option>
+              <option value="啞鈴二頭彎舉">二頭｜啞鈴二頭彎舉</option>
+              <option value="啞鈴錘式彎舉">二頭｜啞鈴錘式彎舉</option>
+              <option value="雙槓撐體 (Dips)">胸/三頭｜雙槓撐體 (Dips)</option>
+              <option value="啞鈴側平舉">肩膊｜啞鈴側平舉</option>
+              <option value="懸垂舉腿">核心｜懸垂舉腿</option>
+              <option value="CUSTOM">✍️ 自訂輸入任何動作名稱...</option>
+            </select>
           </div>
-          <div class="form-group">
-            <label>次數 (下)</label>
-            <input type="number" id="finisherReps" value="12" min="1" max="100" />
+          <div class="form-group" id="customFinisherNameWrap" style="display:none;">
+            <label>輸入自訂動作名稱</label>
+            <input type="text" id="customFinisherName" placeholder="例如：器械飛鳥 / 掌上壓 / 農夫走路" />
           </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>重量 (kg)</label>
+              <input type="number" id="finisherWeight" value="25" min="1" max="500" step="0.5" />
+            </div>
+            <div class="form-group">
+              <label>次數 (下)</label>
+              <input type="number" id="finisherReps" value="12" min="1" max="100" />
+            </div>
+          </div>
+          <button class="btn btn-gold" id="finisherAttackBtn" onclick="executeFinisherAttack(this)">🔥 打出補刀連擊（+10% 追擊加成）</button>
         </div>
-        <button class="btn btn-gold" onclick="executeFinisherAttack()">🔥 打出補刀連擊（+20% 追擊加成）</button>
       </div>
     </div>
 
+    <!-- SCREEN 4: LEADERBOARD -->
+    <div id="screen-leaderboard" class="screen">
+      <div class="card card-gold">
+        <h3 class="section-title">🏆 肌友戰力排行榜</h3>
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          複製你嘅「戰友對戰碼」發畀朋友，或者貼上朋友嘅對戰碼加入排行榜一齊鬥操！
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyMyFriendCode()">📋 複製我嘅戰友碼</button>
+          <button class="btn btn-gold btn-sm" style="flex:1;" onclick="importFriendCode()">➕ 貼上朋友戰友碼</button>
+        </div>
+        <div id="leaderboardList"></div>
+      </div>
+    </div>
+
+    <!-- SCREEN 5: HISTORY -->
     <div id="screen-history" class="screen">
       <div class="section-title">
         <span>📜 歷史戰績紀錄</span>
@@ -794,6 +918,7 @@
       <div id="historyList"></div>
     </div>
 
+    <!-- SCREEN 6: BODY ALBUM -->
     <div id="screen-album" class="screen">
       <div class="section-title">
         <span>📸 體態相簿（日期追溯）</span>
@@ -806,6 +931,21 @@
     </div>
   </div>
 
+  <!-- CONFIRM FINISH DIALOG (Step 6) -->
+  <div class="modal-backdrop" id="confirmFinishModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px 0; color:var(--gold-light); font-size:18px;">⚠️ 確定完結今次戰鬥？</h3>
+      <p style="font-size:13px; color:var(--text-muted); line-height:1.6; margin:0 0 14px 0;">
+        完結後將停止計時並進入戰鬥結算報告。如果你仲有組數或補刀未做完，可以撳「繼續操練」返去戰鬥畫面。
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-outline" onclick="closeConfirmFinish()">🔙 繼續操練</button>
+        <button class="btn btn-crimson" onclick="proceedToFinishSummary()">🏁 確定完結戰鬥</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POST-WORKOUT SUMMARY MODAL -->
   <div class="modal-backdrop" id="finishModal">
     <div class="modal-box">
       <h3 style="margin:0 0 8px 0; color:var(--gold-light); font-size:19px;">🏆 戰鬥結算報告</h3>
@@ -831,22 +971,20 @@
       chest: {
         label: "胸肌日",
         bossName: "巨胸鋼鐵巨獸",
-        cardImg: "chest.png",
+        cardImg: "chest.png?v=2",
         emoji: "🛡️",
-        accent: "#f59e0b",
         exercises: [
           { id: "c1", name: "槓鈴臥推", weight: 70, reps: 10, sets: 4, completed: 0, isDualCable: false },
           { id: "c2", name: "下胸推機", weight: 60, reps: 10, sets: 4, completed: 0, isDualCable: false },
-          { id: "c3", name: "蝴蝶機夾胸", weight: 60, reps: 10, sets: 4, completed: 0, isDualCable: true, altLabel: "龍門架雙邊(每邊20kg)" },
+          { id: "c3", name: "蝴蝶機夾胸", weight: 60, reps: 10, sets: 4, completed: 0, isDualCable: true },
           { id: "c4", name: "平胸推機", weight: 50, reps: 10, sets: 4, completed: 0, isDualCable: false }
         ]
       },
       back: {
         label: "背肌日",
         bossName: "鬼背魔翼巨妖",
-        cardImg: "back.png",
+        cardImg: "back.png?v=2",
         emoji: "🦇",
-        accent: "#ef4444",
         exercises: [
           { id: "b1", name: "高位下拉", weight: 50, reps: 10, sets: 4, completed: 0, isDualCable: false },
           { id: "b2", name: "分動式坐姿划船訓練機", weight: 60, reps: 10, sets: 4, completed: 0, isDualCable: false },
@@ -856,9 +994,8 @@
       legs: {
         label: "練腳日",
         bossName: "象腿泰坦巨人",
-        cardImg: "legs.png",
+        cardImg: "legs.png?v=2",
         emoji: "⚡",
-        accent: "#eab308",
         exercises: [
           { id: "l1", name: "腿推機", weight: 160, reps: 10, sets: 4, completed: 0, isDualCable: false },
           { id: "l2", name: "腿伸機", weight: 50, reps: 10, sets: 4, completed: 0, isDualCable: false },
@@ -868,9 +1005,8 @@
       shoulders: {
         label: "肩膊日",
         bossName: "南瓜雙肩魔神",
-        cardImg: "shoulders.png",
+        cardImg: "shoulders.png?v=2",
         emoji: "🎃",
-        accent: "#f97316",
         exercises: [
           { id: "s1", name: "坐姿啞鈴推肩", weight: 20, reps: 10, sets: 4, completed: 0, isDualCable: false },
           { id: "s2", name: "啞鈴側平舉", weight: 10, reps: 12, sets: 4, completed: 0, isDualCable: false },
@@ -880,9 +1016,8 @@
       arms: {
         label: "手臂日",
         bossName: "麒麟臂獨眼魔神",
-        cardImg: "arms.png",
+        cardImg: "arms.png?v=2",
         emoji: "🦾",
-        accent: "#38bdf8",
         exercises: [
           { id: "a1", name: "繩索三頭下壓", weight: 30, reps: 12, sets: 4, completed: 0, isDualCable: false },
           { id: "a2", name: "啞鈴二頭彎舉", weight: 15, reps: 10, sets: 4, completed: 0, isDualCable: false },
@@ -903,16 +1038,27 @@
       },
       history: JSON.parse(localStorage.getItem("pb_history")) || [],
       album: JSON.parse(localStorage.getItem("pb_album")) || [],
+      friends: JSON.parse(localStorage.getItem("pb_friends")) || [
+        { name: "旺角巨胸王", totalDmg: 38400, wins: 4, bmi: "24.2" },
+        { name: "大埔鐵人阿傑", totalDmg: 26800, wins: 3, bmi: "22.8" }
+      ],
       soundOn: true,
+      bgmOn: false,
+      bgmInterval: null,
+      bgmStep: 0,
       currentDay: "chest",
       workouts: JSON.parse(JSON.stringify(DEFAULT_WORKOUTS)),
       battleStarted: false,
       lockedMaxHp: null,
-      currentHp: 9600,
+      currentHp: 9888,
       overdrivePhase: false,
       overdriveRound: 0,
       rage: 0,
       totalDamage: 0,
+      coopMode: false,
+      coopActivePlayer: 1,
+      p1Damage: 0,
+      p2Damage: 0,
       elapsedSec: 0,
       battleInterval: null,
       restSec: 0,
@@ -922,42 +1068,77 @@
       pendingPostPhoto: ""
     };
 
+    // ====== PUNCHY COMMERCIAL-STYLE LAYERED AUDIO + WORKOUT BGM ======
     let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
     function playSfx(type) {
       if (!state.soundOn) return;
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
 
-        if (type === "hit") {
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(160, now);
-          osc.frequency.exponentialRampToValueAtTime(42, now + 0.18);
-          gain.gain.setValueAtTime(0.35, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
-          osc.start(now);
-          osc.stop(now + 0.2);
-        } else if (type === "crit") {
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(980, now + 0.14);
-          osc.frequency.exponentialRampToValueAtTime(180, now + 0.32);
-          gain.gain.setValueAtTime(0.32, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.34);
-          osc.start(now);
-          osc.stop(now + 0.35);
-        } else if (type === "bell") {
+        if (type === "click") {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain); gain.connect(ctx.destination);
           osc.type = "sine";
-          osc.frequency.setValueAtTime(880, now);
-          osc.frequency.setValueAtTime(1174.66, now + 0.12);
-          gain.gain.setValueAtTime(0.3, now);
-          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
-          osc.start(now);
-          osc.stop(now + 0.56);
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.065);
+          osc.start(now); osc.stop(now + 0.07);
+        } else if (type === "hit") {
+          // Sub-bass punch + metallic impact layer
+          const sub = ctx.createOscillator();
+          const subGain = ctx.createGain();
+          sub.connect(subGain); subGain.connect(ctx.destination);
+          sub.type = "sine";
+          sub.frequency.setValueAtTime(190, now);
+          sub.frequency.exponentialRampToValueAtTime(36, now + 0.28);
+          subGain.gain.setValueAtTime(0.85, now);
+          subGain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+          sub.start(now); sub.stop(now + 0.31);
+
+          const clang = ctx.createOscillator();
+          const clangGain = ctx.createGain();
+          clang.connect(clangGain); clangGain.connect(ctx.destination);
+          clang.type = "sawtooth";
+          clang.frequency.setValueAtTime(420, now);
+          clang.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+          clangGain.gain.setValueAtTime(0.45, now);
+          clangGain.gain.exponentialRampToValueAtTime(0.01, now + 0.17);
+          clang.start(now); clang.stop(now + 0.18);
+        } else if (type === "crit") {
+          // Heavy Armor-Break Explosion + Rising Power Chord
+          [220, 330, 554.37, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = idx === 0 ? "sawtooth" : "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.03);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.35);
+            gain.gain.setValueAtTime(0.35, now + idx * 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+            osc.start(now + idx * 0.03);
+            osc.stop(now + 0.44);
+          });
+        } else if (type === "bell") {
+          [880, 1174.66, 1567.98].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.45, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.11 + 0.55);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.58);
+          });
         }
       } catch (e) {}
     }
@@ -965,19 +1146,91 @@
     function toggleSound() {
       state.soundOn = !state.soundOn;
       document.getElementById("soundToggleBtn").textContent = state.soundOn ? "🔊 音效開" : "🔇 靜音";
+      if (state.soundOn) playSfx("click");
     }
 
+    // Driving 128 BPM Synthwave Gym BGM
+    function toggleBgm() {
+      state.bgmOn = !state.bgmOn;
+      const btn = document.getElementById("bgmToggleBtn");
+      btn.textContent = state.bgmOn ? "🎵 BGM開" : "🎵 BGM關";
+      btn.style.borderColor = state.bgmOn ? "#10b981" : "var(--border-gold)";
+
+      if (state.bgmOn) {
+        getAudioCtx();
+        const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+        state.bgmStep = 0;
+        state.bgmInterval = setInterval(() => {
+          if (!state.bgmOn) return;
+          try {
+            const ctx = getAudioCtx();
+            const now = ctx.currentTime;
+            // Kick drum on even steps
+            if (state.bgmStep % 2 === 0) {
+              const kick = ctx.createOscillator();
+              const kGain = ctx.createGain();
+              kick.connect(kGain); kGain.connect(ctx.destination);
+              kick.type = "sine";
+              kick.frequency.setValueAtTime(125, now);
+              kick.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+              kGain.gain.setValueAtTime(0.22, now);
+              kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+              kick.start(now); kick.stop(now + 0.16);
+            }
+            // Driving synth bassline
+            const bass = ctx.createOscillator();
+            const bGain = ctx.createGain();
+            bass.connect(bGain); bGain.connect(ctx.destination);
+            bass.type = "sawtooth";
+            bass.frequency.setValueAtTime(bassNotes[state.bgmStep % bassNotes.length], now);
+            bGain.gain.setValueAtTime(0.08, now);
+            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+            bass.start(now); bass.stop(now + 0.2);
+            state.bgmStep++;
+          } catch (e) {}
+        }, 235);
+      } else {
+        if (state.bgmInterval) clearInterval(state.bgmInterval);
+        state.bgmInterval = null;
+      }
+    }
+
+    function flashButton(btnEl) {
+      if (!btnEl) return;
+      btnEl.classList.remove("btn-flash");
+      void btnEl.offsetWidth;
+      btnEl.classList.add("btn-flash");
+    }
+
+    // ====== NAVIGATION ======
     function goScreen(name) {
+      playSfx("click");
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       document.getElementById("screen-" + name).classList.add("active");
       document.getElementById("homeNavBtn").style.display = name === "home" ? "none" : "inline-block";
       if (name === "home") renderHome();
       if (name === "profile") renderProfileForm();
       if (name === "battle") renderBattle();
+      if (name === "leaderboard") renderLeaderboard();
       if (name === "history") renderHistory();
       if (name === "album") renderAlbum();
     }
 
+    // ====== FULLSCREEN LIGHTBOX FOR BOSS CARDS ======
+    function openBossLightbox() {
+      playSfx("click");
+      const day = state.workouts[state.currentDay];
+      document.getElementById("lightboxImg").src = day.cardImg;
+      document.getElementById("lightboxCaption").textContent = `${day.label} — ${day.bossName}`;
+      document.getElementById("bossLightbox").classList.add("active");
+    }
+
+    function closeBossLightbox() {
+      playSfx("click");
+      document.getElementById("bossLightbox").classList.remove("active");
+    }
+
+    // ====== PROFILE & BMI ======
     function calcBmi(h, w) {
       if (!h || !w || h <= 0) return "--";
       return (w / Math.pow(h / 100, 2)).toFixed(1);
@@ -1030,12 +1283,17 @@
       state.profile.weight = parseFloat(document.getElementById("profWeight").value) || 72;
       state.profile.bodyFat = parseFloat(document.getElementById("profBodyFat").value) || "";
       localStorage.setItem("pb_profile", JSON.stringify(state.profile));
+      playSfx("bell");
       alert("✅ 個人資料已儲存！");
       goScreen("home");
     }
 
+    // ====== BATTLE HP CALCULATION (Includes 1.03x Shield + 2x Co-op Support) ======
     function calcDayPresetVolume(dayKey) {
-      return state.workouts[dayKey].exercises.reduce((sum, ex) => sum + (ex.weight * ex.reps * ex.sets), 0);
+      const raw = state.workouts[dayKey].exercises.reduce((sum, ex) => sum + (ex.weight * ex.reps * ex.sets), 0);
+      // Add 3% elite armor buffer so a +5% Armor-Break ultimate doesn't kill the Boss prematurely
+      const withShield = Math.round(raw * 1.03);
+      return state.coopMode ? withShield * 2 : withShield;
     }
 
     function getEffectiveMaxHp() {
@@ -1043,10 +1301,31 @@
       return calcDayPresetVolume(state.currentDay);
     }
 
+    function toggleCoopMode() {
+      if (state.battleStarted && state.totalDamage > 0) {
+        alert("⚠️ 戰鬥進行中無法切換單人／雙人模式，請先結算或切換訓練日重設。");
+        return;
+      }
+      playSfx("click");
+      state.coopMode = !state.coopMode;
+      state.coopActivePlayer = 1;
+      state.p1Damage = 0;
+      state.p2Damage = 0;
+      state.currentHp = calcDayPresetVolume(state.currentDay);
+      renderBattle();
+    }
+
+    function setActiveCoopPlayer(pNum) {
+      playSfx("click");
+      state.coopActivePlayer = pNum;
+      renderBattle();
+    }
+
     function selectDay(dayKey) {
       if (state.battleStarted && state.totalDamage > 0) {
         if (!confirm("你正在戰鬥中，切換訓練日會重設今場進度，確定切換？")) return;
       }
+      playSfx("click");
       state.currentDay = dayKey;
       state.battleStarted = false;
       state.lockedMaxHp = null;
@@ -1054,6 +1333,8 @@
       state.overdriveRound = 0;
       state.rage = 0;
       state.totalDamage = 0;
+      state.p1Damage = 0;
+      state.p2Damage = 0;
       state.sessionLogs = [];
       state.currentHp = calcDayPresetVolume(dayKey);
       stopBattleTimer();
@@ -1063,6 +1344,7 @@
 
     function startBattle() {
       if (state.battleStarted) return;
+      playSfx("crit");
       state.battleStarted = true;
       if (state.lockedMaxHp === null) {
         state.lockedMaxHp = calcDayPresetVolume(state.currentDay);
@@ -1086,14 +1368,11 @@
       return `${m}:${s}`;
     }
 
-    function updateExerciseField(exId, field, deltaOrVal, isAbsolute = false) {
+    function updateExerciseField(exId, field, delta) {
+      playSfx("click");
       const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
       if (!ex) return;
-      if (isAbsolute) {
-        ex[field] = deltaOrVal;
-      } else {
-        ex[field] = Math.max(1, ex[field] + deltaOrVal);
-      }
+      ex[field] = Math.max(1, ex[field] + delta);
       if (state.lockedMaxHp === null) {
         state.currentHp = calcDayPresetVolume(state.currentDay);
       }
@@ -1101,6 +1380,7 @@
     }
 
     function renameExercise(exId) {
+      playSfx("click");
       const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
       if (!ex) return;
       const newName = prompt("輸入現場替換動作名稱：", ex.name);
@@ -1111,6 +1391,7 @@
     }
 
     function toggleDualCableMode(exId) {
+      playSfx("click");
       const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
       if (!ex) return;
       if (ex.name === "蝴蝶機夾胸") {
@@ -1132,18 +1413,20 @@
       el.className = "dmg-popup";
       el.textContent = text;
       layer.appendChild(el);
-      setTimeout(() => el.remove(), 1000);
+      setTimeout(() => el.remove(), 950);
     }
 
-    function attackWithExercise(exId) {
+    function attackWithExercise(exId, btnEl) {
+      flashButton(btnEl);
       const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
       if (!ex) return;
 
       const bypass = document.getElementById("bypassCooldownChk").checked;
       const now = Date.now();
       if (!bypass && state.lastAttackTime > 0 && (now - state.lastAttackTime) < 20000) {
+        playSfx("click");
         const wait = Math.ceil((20000 - (now - state.lastAttackTime)) / 1000);
-        alert(`⏳ 蓄力冷卻中！請至少休息 ${wait} 秒再完成下一組（或勾選「測試免冷卻」試玩）。`);
+        alert(`⏳ 蓄力冷卻中！請至少休息 ${wait} 秒再完成下一組（或勾選「免冷卻」試玩）。`);
         return;
       }
 
@@ -1160,16 +1443,18 @@
 
       let baseDmg = Math.round(ex.weight * ex.reps);
       let isUltimate = false;
+      // Balanced Armor-Break Ultimate (+5% bonus only, so Boss isn't defeated prematurely)
       if (state.rage >= 100) {
-        baseDmg = Math.round(baseDmg * 1.5);
+        baseDmg = Math.round(baseDmg * 1.05);
         state.rage = 0;
         isUltimate = true;
       } else {
-        state.rage = Math.min(100, state.rage + 35);
+        state.rage = Math.min(100, state.rage + 25);
       }
 
       ex.completed++;
-      applyDamageToBoss(baseDmg, `${ex.name} (${ex.weight}kg×${ex.reps})`, isUltimate);
+      const actorTag = state.coopMode ? `[P${state.coopActivePlayer}] ` : "";
+      applyDamageToBoss(baseDmg, `${actorTag}${ex.name} (${ex.weight}kg×${ex.reps})`, isUltimate);
       startRestTimer();
     }
 
@@ -1178,7 +1463,8 @@
       document.getElementById("customFinisherNameWrap").style.display = val === "CUSTOM" ? "flex" : "none";
     }
 
-    function executeFinisherAttack() {
+    function executeFinisherAttack(btnEl) {
+      flashButton(btnEl);
       const sel = document.getElementById("finisherPresetSelect").value;
       const name = sel === "CUSTOM"
         ? (document.getElementById("customFinisherName").value.trim() || "自訂補刀動作")
@@ -1187,13 +1473,18 @@
       const r = parseInt(document.getElementById("finisherReps").value, 10) || 10;
 
       if (!state.battleStarted) startBattle();
-      const dmg = Math.round(w * r * 1.2);
-      applyDamageToBoss(dmg, `⚡補刀連擊：${name} (${w}kg×${r})`, true);
+      const dmg = Math.round(w * r * 1.1); // +10% finisher bonus
+      const actorTag = state.coopMode ? `[P${state.coopActivePlayer}] ` : "";
+      applyDamageToBoss(dmg, `${actorTag}⚡補刀：${name} (${w}kg×${r})`, true);
       startRestTimer();
     }
 
     function applyDamageToBoss(dmg, logLabel, isCrit) {
       state.totalDamage += dmg;
+      if (state.coopMode) {
+        if (state.coopActivePlayer === 1) state.p1Damage += dmg;
+        else state.p2Damage += dmg;
+      }
       state.currentHp = Math.max(0, state.currentHp - dmg);
       state.sessionLogs.push(`${logLabel} ➔ -${dmg} HP`);
 
@@ -1203,7 +1494,7 @@
       art.classList.add("shake");
 
       playSfx(isCrit ? "crit" : "hit");
-      triggerDamagePopup(isCrit ? `💥 必殺 -${dmg}!` : `-${dmg}`);
+      triggerDamagePopup(isCrit ? `💥 破甲重擊 -${dmg}!` : `-${dmg}`);
       renderBattle();
     }
 
@@ -1226,7 +1517,7 @@
       state.restInterval = setInterval(() => {
         state.restSec--;
         document.getElementById("restTimerText").textContent = formatSec(Math.max(0, state.restSec));
-        if (state.restSec <= 3 && state.restSec > 0) playSfx("hit");
+        if (state.restSec <= 3 && state.restSec > 0) playSfx("click");
         if (state.restSec <= 0) {
           clearInterval(state.restInterval);
           playSfx("bell");
@@ -1235,8 +1526,9 @@
       }, 1000);
     }
 
-    function resetRestTimer() { startRestTimer(); }
+    function resetRestTimer() { playSfx("click"); startRestTimer(); }
     function skipRestTimer() {
+      playSfx("click");
       if (state.restInterval) clearInterval(state.restInterval);
       document.getElementById("restBanner").classList.remove("active");
     }
@@ -1255,12 +1547,13 @@
 
       const arena = document.getElementById("bossArena");
       arena.classList.toggle("overdrive", state.overdrivePhase);
+      arena.classList.toggle("coop-mode", state.coopMode);
 
       document.getElementById("bossStageTag").textContent = state.overdrivePhase
         ? `PHASE ${state.overdriveRound + 1} · 超頻狂暴型態`
-        : "PHASE 1 · 部位主宰";
+        : (state.coopMode ? "CO-OP · 雙人合作 Boss (2x HP)" : "PHASE 1 · 部位主宰");
       document.getElementById("bossHpLockNote").textContent = state.lockedMaxHp === null
-        ? "開戰前改重量自動調校 HP"
+        ? "開戰前改重量自動調校HP"
         : "戰鬥中 HP 已鎖定";
 
       document.getElementById("bossNameDisplay").textContent = day.bossName;
@@ -1273,16 +1566,25 @@
       document.getElementById("rageBarFill").style.width = `${state.rage}%`;
 
       document.getElementById("bossCardArt").innerHTML = `
-        <img src="${day.cardImg}?v=1" alt="${day.bossName}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-        <div style="display:none; flex-direction:column; align-items:center; justify-content:center; width:100%; height:100%;">
-          <div style="font-size:40px;">${day.emoji}</div>
-          <div style="font-size:10px; font-weight:800; color:var(--gold-light); text-align:center; padding:4px;">${day.bossName}</div>
-        </div>
+        <img src="${day.cardImg}" alt="${day.bossName}" />
+        <span class="zoom-hint">🔍 放大</span>
       `;
 
       document.getElementById("overdriveBanner").style.display = state.currentHp === 0 ? "block" : "none";
       document.getElementById("totalDmgBadge").textContent = `累計輸出: ${state.totalDamage.toLocaleString()}`;
       document.getElementById("startBattleBtn").textContent = state.battleStarted ? "🔥 戰鬥中" : "⚔️ 開戰";
+
+      // Co-op controls
+      const coopBtn = document.getElementById("coopToggleBtn");
+      coopBtn.textContent = state.coopMode ? "🤝 雙人合作" : "👤 單人模式";
+      const coopBar = document.getElementById("coopBar");
+      coopBar.classList.toggle("active", state.coopMode);
+      if (state.coopMode) {
+        document.getElementById("p1DmgText").textContent = state.p1Damage.toLocaleString();
+        document.getElementById("p2DmgText").textContent = state.p2Damage.toLocaleString();
+        document.getElementById("p1TurnBtn").className = `btn btn-sm ${state.coopActivePlayer === 1 ? "btn-gold" : "btn-outline"}`;
+        document.getElementById("p2TurnBtn").className = `btn btn-sm ${state.coopActivePlayer === 2 ? "btn-gold" : "btn-outline"}`;
+      }
 
       const listEl = document.getElementById("exerciseList");
       listEl.innerHTML = day.exercises.map(ex => `
@@ -1294,7 +1596,7 @@
             </div>
             <div style="display:flex; gap:4px;">
               ${ex.isDualCable ? `<button class="btn btn-outline btn-sm" onclick="toggleDualCableMode('${ex.id}')">切換龍門架</button>` : ""}
-              <button class="btn btn-outline btn-sm" onclick="renameExercise('${ex.id}')">✏️ 改名</button>
+              <button class="btn btn-outline btn-sm" onclick="renameExercise('${ex.id}')">✏️ 改動作</button>
             </div>
           </div>
           <div class="stepper-row">
@@ -1308,13 +1610,26 @@
               <div class="stepper-val">${ex.reps} 下</div>
               <button onclick="updateExerciseField('${ex.id}', 'reps', 1)">+</button>
             </div>
-            <button class="btn btn-gold btn-sm" onclick="attackWithExercise('${ex.id}')">💥 攻擊</button>
+            <button class="btn btn-gold btn-sm" onclick="attackWithExercise('${ex.id}', this)">💥 攻擊</button>
           </div>
         </div>
       `).join("");
     }
 
-    function openFinishModal() {
+    // ====== STEP 6: CONFIRM BEFORE FINISH SUMMARY ======
+    function askConfirmFinish() {
+      playSfx("click");
+      document.getElementById("confirmFinishModal").classList.add("active");
+    }
+
+    function closeConfirmFinish() {
+      playSfx("click");
+      document.getElementById("confirmFinishModal").classList.remove("active");
+    }
+
+    function proceedToFinishSummary() {
+      playSfx("bell");
+      document.getElementById("confirmFinishModal").classList.remove("active");
       stopBattleTimer();
       skipRestTimer();
       state.pendingPostPhoto = "";
@@ -1322,10 +1637,15 @@
 
       const day = state.workouts[state.currentDay];
       const victory = state.currentHp === 0 || state.overdrivePhase;
+      const coopLine = state.coopMode
+        ? `<div><strong>雙人貢獻：</strong>P1 (${state.p1Damage.toLocaleString()}) · P2 (${state.p2Damage.toLocaleString()})</div>`
+        : "";
+
       document.getElementById("summaryStatsBox").innerHTML = `
         <div><strong>討伐目標：</strong>${day.label} — ${day.bossName}</div>
         <div><strong>戰鬥結果：</strong>${victory ? "🏆 討伐成功！" : "⚠️ 尚未完全擊倒（可下次再戰）"}</div>
         <div><strong>累計總傷害：</strong>${state.totalDamage.toLocaleString()} DMG</div>
+        ${coopLine}
         <div><strong>訓練總時長：</strong>${formatSec(state.elapsedSec)}</div>
       `;
       document.getElementById("finishModal").classList.add("active");
@@ -1343,6 +1663,7 @@
     }
 
     function shareBattleResult() {
+      playSfx("click");
       const day = state.workouts[state.currentDay];
       const url = window.location.href;
       const text = `⚔️ 我啱啱喺《肌戰 PumpBattle — 肌佬救世界！》完成【${day.label}】，打出 ${state.totalDamage.toLocaleString()} 總傷害（用時 ${formatSec(state.elapsedSec)}）！一齊嚟操肌打怪：${url}`;
@@ -1357,6 +1678,7 @@
     }
 
     function confirmSaveAndCloseFinish() {
+      playSfx("click");
       const day = state.workouts[state.currentDay];
       const dateStr = new Date().toLocaleDateString("zh-HK");
 
@@ -1367,7 +1689,8 @@
         bossName: day.bossName,
         totalDamage: state.totalDamage,
         duration: formatSec(state.elapsedSec),
-        logs: state.sessionLogs.slice(0, 12)
+        coop: state.coopMode,
+        logs: state.sessionLogs.slice(0, 15)
       });
       localStorage.setItem("pb_history", JSON.stringify(state.history));
 
@@ -1389,6 +1712,79 @@
       goScreen("home");
     }
 
+    // ====== STEP 8: LEADERBOARD (Friend Battle Codes) ======
+    function getMyCumulativeDmg() {
+      return state.history.reduce((sum, item) => sum + (item.totalDamage || 0), 0);
+    }
+
+    function copyMyFriendCode() {
+      playSfx("click");
+      const payload = {
+        name: state.profile.name || "肌佬勇者",
+        totalDmg: getMyCumulativeDmg(),
+        wins: state.history.length,
+        bmi: calcBmi(state.profile.height, state.profile.weight)
+      };
+      const code = "PB-" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code);
+        alert("📋 已複製你嘅戰友對戰碼！直接 WhatsApp 傳畀朋友貼上即可。");
+      } else {
+        prompt("請複製你嘅戰友對戰碼：", code);
+      }
+    }
+
+    function importFriendCode() {
+      playSfx("click");
+      const raw = prompt("請貼上朋友傳畀你嘅戰友對戰碼（PB-...）：");
+      if (!raw || !raw.trim().startsWith("PB-")) {
+        if (raw) alert("⚠️ 格式唔正確，請確認以 PB- 開頭。");
+        return;
+      }
+      try {
+        const jsonStr = decodeURIComponent(escape(atob(raw.trim().slice(3))));
+        const friend = JSON.parse(jsonStr);
+        if (!friend.name) throw new Error();
+        const existingIdx = state.friends.findIndex(f => f.name === friend.name);
+        if (existingIdx >= 0) state.friends[existingIdx] = friend;
+        else state.friends.push(friend);
+        localStorage.setItem("pb_friends", JSON.stringify(state.friends));
+        playSfx("bell");
+        renderLeaderboard();
+      } catch (e) {
+        alert("⚠️ 無法解析戰友碼，請確認有冇複製漏字。");
+      }
+    }
+
+    function renderLeaderboard() {
+      const me = {
+        name: (state.profile.name || "肌佬勇者") + " (我)",
+        totalDmg: getMyCumulativeDmg(),
+        wins: state.history.length,
+        bmi: calcBmi(state.profile.height, state.profile.weight),
+        isMe: true
+      };
+      const all = [me, ...state.friends].sort((a, b) => b.totalDmg - a.totalDmg);
+      document.getElementById("leaderboardList").innerHTML = all.map((p, idx) => `
+        <div class="card" style="padding:10px 12px; margin-bottom:8px; border-color:${p.isMe ? "var(--gold)" : "var(--border-subtle)"}; display:flex; align-items:center; justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="font-size:18px; font-weight:900; color:${idx === 0 ? "#facc15" : "var(--text-muted)"}; width:26px;">
+              ${idx === 0 ? "👑" : "#" + (idx + 1)}
+            </div>
+            <div>
+              <div style="font-size:14px; font-weight:800;">${p.name}</div>
+              <div style="font-size:11px; color:var(--text-muted);">討伐場數: ${p.wins} · BMI: ${p.bmi}</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:14px; font-weight:900; color:var(--emerald);">${p.totalDmg.toLocaleString()}</div>
+            <div style="font-size:10px; color:var(--text-muted);">累計總傷害</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ====== HISTORY & ALBUM ======
     function renderHistory() {
       const el = document.getElementById("historyList");
       if (!state.history.length) {
@@ -1398,7 +1794,7 @@
       el.innerHTML = state.history.map(item => `
         <div class="card card-gold">
           <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--gold);">
-            <span>${item.date} · ${item.dayLabel}</span>
+            <span>${item.date} · ${item.dayLabel} ${item.coop ? "🤝合作" : ""}</span>
             <span>⏱️ ${item.duration}</span>
           </div>
           <div style="font-size:16px; font-weight:900; margin:4px 0;">討伐：${item.bossName}</div>
