@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#0b0c10" />
   <title>肌戰 PumpBattle — 肌佬救世界！</title>
   <!-- Preload all 5 Boss cards immediately on load -->
-  <link rel="preload" as="image" href="chest.png?v=2" />
-  <link rel="preload" as="image" href="back.png?v=2" />
-  <link rel="preload" as="image" href="legs.png?v=2" />
-  <link rel="preload" as="image" href="shoulders.png?v=2" />
-  <link rel="preload" as="image" href="arms.png?v=2" />
+  <link rel="preload" as="image" href="chest.png?v=3" />
+  <link rel="preload" as="image" href="back.png?v=3" />
+  <link rel="preload" as="image" href="legs.png?v=3" />
+  <link rel="preload" as="image" href="shoulders.png?v=3" />
+  <link rel="preload" as="image" href="arms.png?v=3" />
   <style>
     :root {
       --bg-dark: #090a0f;
@@ -32,7 +32,7 @@
 
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
+      -webkit-tap-highlight-color: rgba(253, 224, 71, 0.35);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Noto Sans TC", sans-serif;
     }
 
@@ -57,7 +57,6 @@
       position: relative;
     }
 
-    /* Top Header */
     .topbar {
       display: flex;
       align-items: center;
@@ -95,11 +94,11 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: transform 0.08s ease, background 0.12s ease;
+      transition: transform 0.1s ease, background 0.12s ease;
     }
 
     .icon-btn:active {
-      transform: scale(0.92);
+      transform: scale(0.9);
     }
 
     .screen {
@@ -112,7 +111,6 @@
       display: block;
     }
 
-    /* Battle screen uses locked viewport height so top HUD stays pinned while workout scrolls */
     #screen-battle.active {
       display: flex;
       flex-direction: column;
@@ -141,7 +139,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Hero Banner on Home */
     .hero-card {
       background: linear-gradient(145deg, #1d2233 0%, #10131c 100%);
       border: 1px solid var(--border-gold);
@@ -190,7 +187,6 @@
       color: var(--gold-light);
     }
 
-    /* Home Main Buttons */
     .home-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -223,7 +219,6 @@
     .nav-tile .tile-title { font-size: 16px; font-weight: 800; display: block; }
     .nav-tile .tile-desc { font-size: 11px; color: #cbd5e1; margin-top: 3px; display: block; }
 
-    /* Cards & Forms */
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -271,7 +266,7 @@
 
     input:focus, select:focus { border-color: var(--gold); }
 
-    /* Tactile Buttons with Clear Press Feedback */
+    /* Tactile Buttons + Mobile-Proof Tap Feedback */
     .btn {
       width: 100%;
       padding: 11px 14px;
@@ -280,28 +275,42 @@
       font-size: 14px;
       font-weight: 800;
       cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.1s ease, box-shadow 0.1s ease;
+      transition: transform 0.1s ease, filter 0.1s ease, box-shadow 0.12s ease;
       position: relative;
       overflow: hidden;
     }
 
     .btn:active {
-      transform: scale(0.91) translateY(2px);
-      filter: brightness(1.25);
+      transform: scale(0.88) translateY(2px);
+      filter: brightness(1.3);
     }
 
-    .btn-flash {
-      animation: btnPulseFlash 0.32s ease;
+    .btn-tap-feedback {
+      animation: mobileTapPulse 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    @keyframes btnPulseFlash {
-      0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.9); }
-      50% { transform: scale(1.04); box-shadow: 0 0 18px 4px rgba(253, 224, 71, 0.65); }
-      100% { transform: scale(1); box-shadow: none; }
+    @keyframes mobileTapPulse {
+      0% {
+        transform: scale(0.86);
+        box-shadow: 0 0 0 0 rgba(253, 224, 71, 1), 0 0 24px rgba(253, 224, 71, 0.95);
+        filter: brightness(1.45);
+      }
+      45% {
+        transform: scale(1.07);
+        box-shadow: 0 0 0 8px rgba(253, 224, 71, 0.35), 0 0 28px rgba(253, 224, 71, 0.85);
+        filter: brightness(1.25);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 14px rgba(253, 224, 71, 0);
+        filter: brightness(1);
+      }
     }
 
     .btn-gold {
@@ -321,11 +330,6 @@
       color: #fff;
     }
 
-    .btn-purple {
-      background: linear-gradient(135deg, #a855f7 0%, #6b21a8 100%);
-      color: #fff;
-    }
-
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border-gold);
@@ -339,7 +343,6 @@
       width: auto;
     }
 
-    /* Battle Day Tabs */
     .day-tabs {
       display: flex;
       gap: 5px;
@@ -368,7 +371,6 @@
       color: var(--gold-light);
     }
 
-    /* Compact Fixed Boss HUD */
     .boss-arena {
       background: linear-gradient(180deg, #1e1624 0%, #10131c 100%);
       border: 1.5px solid var(--gold);
@@ -512,7 +514,6 @@
 
     .rest-banner.active { display: flex; }
 
-    /* Exercise Cards */
     .ex-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -566,7 +567,6 @@
 
     .stepper-val { font-size: 12px; font-weight: 800; text-align: center; }
 
-    /* Co-op Active Player Switcher */
     .coop-bar {
       display: none;
       background: rgba(56, 189, 248, 0.12);
@@ -581,7 +581,6 @@
 
     .coop-bar.active { display: flex; }
 
-    /* Fullscreen Boss Card Lightbox */
     .lightbox-overlay {
       position: fixed;
       inset: 0;
@@ -605,7 +604,6 @@
       box-shadow: 0 0 40px rgba(234, 179, 8, 0.45);
     }
 
-    /* Album & Modals */
     .album-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .album-item { background: var(--bg-card); border: 1px solid var(--border-gold); border-radius: 12px; overflow: hidden; }
     .album-item img { width: 100%; height: 165px; object-fit: cover; display: block; }
@@ -637,13 +635,16 @@
   </style>
 </head>
 <body>
-  <!-- Hidden Preload Images so switching days shows Boss art instantaneously -->
+  <!-- Royalty-free real workout audio file slot (upload bgm.mp3 to repo root) -->
+  <audio id="gymBgmAudio" src="bgm.mp3" loop preload="auto"></audio>
+
+  <!-- Preload all 5 Boss cards immediately on load -->
   <div style="display:none;" aria-hidden="true">
-    <img src="chest.png?v=2" alt="" />
-    <img src="back.png?v=2" alt="" />
-    <img src="legs.png?v=2" alt="" />
-    <img src="shoulders.png?v=2" alt="" />
-    <img src="arms.png?v=2" alt="" />
+    <img src="chest.png?v=3" alt="" />
+    <img src="back.png?v=3" alt="" />
+    <img src="legs.png?v=3" alt="" />
+    <img src="shoulders.png?v=3" alt="" />
+    <img src="arms.png?v=3" alt="" />
   </div>
 
   <!-- Fullscreen Boss Card Lightbox -->
@@ -654,7 +655,6 @@
   </div>
 
   <div class="app-shell">
-    <!-- Top Bar -->
     <div class="topbar">
       <div>
         <div class="brand-title">⚔️ 肌戰 PumpBattle</div>
@@ -667,7 +667,6 @@
       </div>
     </div>
 
-    <!-- SCREEN 1: HOME -->
     <div id="screen-home" class="screen active">
       <div class="hero-card">
         <div class="avatar-ring" id="homeAvatarBox">💪</div>
@@ -715,7 +714,6 @@
       </div>
     </div>
 
-    <!-- SCREEN 2: PROFILE -->
     <div id="screen-profile" class="screen">
       <div class="card card-gold">
         <h3 class="section-title">🪪 肌佬個人檔案</h3>
@@ -765,13 +763,10 @@
       </div>
     </div>
 
-    <!-- SCREEN 3: BATTLE (Pinned Top HUD + Scrollable Workout List) -->
     <div id="screen-battle" class="screen">
       <div class="battle-fixed-hud">
-        <!-- 5 Muscle Day Tabs -->
         <div class="day-tabs" id="dayTabs"></div>
 
-        <!-- Boss Card & HP -->
         <div class="boss-arena" id="bossArena">
           <div id="dmgPopupLayer"></div>
           <div class="boss-visual-wrap">
@@ -804,14 +799,12 @@
             </div>
           </div>
 
-          <!-- Overdrive Prompt Banner (Scheme A) -->
           <div id="overdriveBanner" style="display:none; margin-top:8px; padding:8px; border-radius:10px; background:rgba(168,85,247,0.2); border:1px solid #c084fc;">
             <div style="font-size:12px; font-weight:800; color:#f3e8ff;">💀 主 Boss 已被擊倒！仲有體力想繼續操？</div>
             <button class="btn btn-gold btn-sm" style="margin-top:5px;" onclick="activateOverdrive()">🔥 喚醒【方案 A：超頻二階段】繼續打！</button>
           </div>
         </div>
 
-        <!-- Timer + Co-op Toggle Strip -->
         <div class="timer-strip">
           <div>
             <div style="font-size:10px; color:var(--text-muted);">⏱️ 戰鬥時長</div>
@@ -827,7 +820,6 @@
           </div>
         </div>
 
-        <!-- Co-op Active Turn Switcher -->
         <div class="coop-bar" id="coopBar">
           <div style="font-size:11px; color:#bae6fd;">
             🤝 <strong>雙人合作（2倍HP）</strong>｜P1: <span id="p1DmgText">0</span> · P2: <span id="p2DmgText">0</span>
@@ -838,7 +830,6 @@
           </div>
         </div>
 
-        <!-- 90s Rest Timer Banner -->
         <div class="rest-banner" id="restBanner">
           <div>
             <div style="font-size:10px; color:#a7f3d0; font-weight:700;">⏳ 組間休息恢復中（90秒）</div>
@@ -851,7 +842,6 @@
         </div>
       </div>
 
-      <!-- Scrollable Exercise List -->
       <div class="battle-scroll-area">
         <div class="section-title">
           <span>🏋️ 今日課表 (可隨時改動作/調重量)</span>
@@ -859,7 +849,6 @@
         </div>
         <div id="exerciseList"></div>
 
-        <!-- Universal Finisher Panel -->
         <div class="card card-gold" style="margin-top:12px;">
           <h3 class="section-title">⚡ 自選補刀／加操連擊（不限部位）</h3>
           <div class="form-group">
@@ -894,7 +883,6 @@
       </div>
     </div>
 
-    <!-- SCREEN 4: LEADERBOARD -->
     <div id="screen-leaderboard" class="screen">
       <div class="card card-gold">
         <h3 class="section-title">🏆 肌友戰力排行榜</h3>
@@ -909,7 +897,6 @@
       </div>
     </div>
 
-    <!-- SCREEN 5: HISTORY -->
     <div id="screen-history" class="screen">
       <div class="section-title">
         <span>📜 歷史戰績紀錄</span>
@@ -918,7 +905,6 @@
       <div id="historyList"></div>
     </div>
 
-    <!-- SCREEN 6: BODY ALBUM -->
     <div id="screen-album" class="screen">
       <div class="section-title">
         <span>📸 體態相簿（日期追溯）</span>
@@ -931,7 +917,6 @@
     </div>
   </div>
 
-  <!-- CONFIRM FINISH DIALOG (Step 6) -->
   <div class="modal-backdrop" id="confirmFinishModal">
     <div class="modal-box">
       <h3 style="margin:0 0 8px 0; color:var(--gold-light); font-size:18px;">⚠️ 確定完結今次戰鬥？</h3>
@@ -945,7 +930,6 @@
     </div>
   </div>
 
-  <!-- POST-WORKOUT SUMMARY MODAL -->
   <div class="modal-backdrop" id="finishModal">
     <div class="modal-box">
       <h3 style="margin:0 0 8px 0; color:var(--gold-light); font-size:19px;">🏆 戰鬥結算報告</h3>
@@ -971,7 +955,7 @@
       chest: {
         label: "胸肌日",
         bossName: "巨胸鋼鐵巨獸",
-        cardImg: "chest.png?v=2",
+        cardImg: "chest.png?v=3",
         emoji: "🛡️",
         exercises: [
           { id: "c1", name: "槓鈴臥推", weight: 70, reps: 10, sets: 4, completed: 0, isDualCable: false },
@@ -983,7 +967,7 @@
       back: {
         label: "背肌日",
         bossName: "鬼背魔翼巨妖",
-        cardImg: "back.png?v=2",
+        cardImg: "back.png?v=3",
         emoji: "🦇",
         exercises: [
           { id: "b1", name: "高位下拉", weight: 50, reps: 10, sets: 4, completed: 0, isDualCable: false },
@@ -994,7 +978,7 @@
       legs: {
         label: "練腳日",
         bossName: "象腿泰坦巨人",
-        cardImg: "legs.png?v=2",
+        cardImg: "legs.png?v=3",
         emoji: "⚡",
         exercises: [
           { id: "l1", name: "腿推機", weight: 160, reps: 10, sets: 4, completed: 0, isDualCable: false },
@@ -1005,7 +989,7 @@
       shoulders: {
         label: "肩膊日",
         bossName: "南瓜雙肩魔神",
-        cardImg: "shoulders.png?v=2",
+        cardImg: "shoulders.png?v=3",
         emoji: "🎃",
         exercises: [
           { id: "s1", name: "坐姿啞鈴推肩", weight: 20, reps: 10, sets: 4, completed: 0, isDualCable: false },
@@ -1016,7 +1000,7 @@
       arms: {
         label: "手臂日",
         bossName: "麒麟臂獨眼魔神",
-        cardImg: "arms.png?v=2",
+        cardImg: "arms.png?v=3",
         emoji: "🦾",
         exercises: [
           { id: "a1", name: "繩索三頭下壓", weight: 30, reps: 12, sets: 4, completed: 0, isDualCable: false },
@@ -1044,8 +1028,6 @@
       ],
       soundOn: true,
       bgmOn: false,
-      bgmInterval: null,
-      bgmStep: 0,
       currentDay: "chest",
       workouts: JSON.parse(JSON.stringify(DEFAULT_WORKOUTS)),
       battleStarted: false,
@@ -1068,7 +1050,6 @@
       pendingPostPhoto: ""
     };
 
-    // ====== PUNCHY COMMERCIAL-STYLE LAYERED AUDIO + WORKOUT BGM ======
     let audioCtx = null;
     function getAudioCtx() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1093,7 +1074,6 @@
           gain.gain.exponentialRampToValueAtTime(0.01, now + 0.065);
           osc.start(now); osc.stop(now + 0.07);
         } else if (type === "hit") {
-          // Sub-bass punch + metallic impact layer
           const sub = ctx.createOscillator();
           const subGain = ctx.createGain();
           sub.connect(subGain); subGain.connect(ctx.destination);
@@ -1114,7 +1094,6 @@
           clangGain.gain.exponentialRampToValueAtTime(0.01, now + 0.17);
           clang.start(now); clang.stop(now + 0.18);
         } else if (type === "crit") {
-          // Heavy Armor-Break Explosion + Rising Power Chord
           [220, 330, 554.37, 880].forEach((freq, idx) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
@@ -1149,60 +1128,43 @@
       if (state.soundOn) playSfx("click");
     }
 
-    // Driving 128 BPM Synthwave Gym BGM
+    // Play royalty-free MP3 file (bgm.mp3) if present in repo
     function toggleBgm() {
       state.bgmOn = !state.bgmOn;
       const btn = document.getElementById("bgmToggleBtn");
-      btn.textContent = state.bgmOn ? "🎵 BGM開" : "🎵 BGM關";
-      btn.style.borderColor = state.bgmOn ? "#10b981" : "var(--border-gold)";
+      const audioEl = document.getElementById("gymBgmAudio");
 
       if (state.bgmOn) {
-        getAudioCtx();
-        const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
-        state.bgmStep = 0;
-        state.bgmInterval = setInterval(() => {
-          if (!state.bgmOn) return;
-          try {
-            const ctx = getAudioCtx();
-            const now = ctx.currentTime;
-            // Kick drum on even steps
-            if (state.bgmStep % 2 === 0) {
-              const kick = ctx.createOscillator();
-              const kGain = ctx.createGain();
-              kick.connect(kGain); kGain.connect(ctx.destination);
-              kick.type = "sine";
-              kick.frequency.setValueAtTime(125, now);
-              kick.frequency.exponentialRampToValueAtTime(38, now + 0.14);
-              kGain.gain.setValueAtTime(0.22, now);
-              kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-              kick.start(now); kick.stop(now + 0.16);
-            }
-            // Driving synth bassline
-            const bass = ctx.createOscillator();
-            const bGain = ctx.createGain();
-            bass.connect(bGain); bGain.connect(ctx.destination);
-            bass.type = "sawtooth";
-            bass.frequency.setValueAtTime(bassNotes[state.bgmStep % bassNotes.length], now);
-            bGain.gain.setValueAtTime(0.08, now);
-            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-            bass.start(now); bass.stop(now + 0.2);
-            state.bgmStep++;
-          } catch (e) {}
-        }, 235);
+        btn.textContent = "🎵 BGM開";
+        btn.style.borderColor = "#10b981";
+        audioEl.volume = 0.7;
+        audioEl.play().catch(() => {
+          alert("🎵 尚未偵測到 bgm.mp3 音樂檔！請去 Mixkit 或 Pixabay 下載免版稅運動音樂改名為 bgm.mp3 上載到 GitHub 即可播放真音樂。");
+          state.bgmOn = false;
+          btn.textContent = "🎵 BGM關";
+          btn.style.borderColor = "var(--border-gold)";
+        });
       } else {
-        if (state.bgmInterval) clearInterval(state.bgmInterval);
-        state.bgmInterval = null;
+        audioEl.pause();
+        btn.textContent = "🎵 BGM關";
+        btn.style.borderColor = "var(--border-gold)";
       }
     }
 
-    function flashButton(btnEl) {
+    // Strong visual + haptic tap feedback for mobile & desktop
+    function triggerButtonFeedback(btnEl) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch (e) {}
+      }
       if (!btnEl) return;
-      btnEl.classList.remove("btn-flash");
+      btnEl.classList.remove("btn-tap-feedback");
       void btnEl.offsetWidth;
-      btnEl.classList.add("btn-flash");
+      btnEl.classList.add("btn-tap-feedback");
+      setTimeout(() => {
+        if (btnEl) btnEl.classList.remove("btn-tap-feedback");
+      }, 450);
     }
 
-    // ====== NAVIGATION ======
     function goScreen(name) {
       playSfx("click");
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
@@ -1216,7 +1178,6 @@
       if (name === "album") renderAlbum();
     }
 
-    // ====== FULLSCREEN LIGHTBOX FOR BOSS CARDS ======
     function openBossLightbox() {
       playSfx("click");
       const day = state.workouts[state.currentDay];
@@ -1230,7 +1191,6 @@
       document.getElementById("bossLightbox").classList.remove("active");
     }
 
-    // ====== PROFILE & BMI ======
     function calcBmi(h, w) {
       if (!h || !w || h <= 0) return "--";
       return (w / Math.pow(h / 100, 2)).toFixed(1);
@@ -1288,10 +1248,8 @@
       goScreen("home");
     }
 
-    // ====== BATTLE HP CALCULATION (Includes 1.03x Shield + 2x Co-op Support) ======
     function calcDayPresetVolume(dayKey) {
       const raw = state.workouts[dayKey].exercises.reduce((sum, ex) => sum + (ex.weight * ex.reps * ex.sets), 0);
-      // Add 3% elite armor buffer so a +5% Armor-Break ultimate doesn't kill the Boss prematurely
       const withShield = Math.round(raw * 1.03);
       return state.coopMode ? withShield * 2 : withShield;
     }
@@ -1417,7 +1375,7 @@
     }
 
     function attackWithExercise(exId, btnEl) {
-      flashButton(btnEl);
+      triggerButtonFeedback(btnEl);
       const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
       if (!ex) return;
 
@@ -1443,7 +1401,6 @@
 
       let baseDmg = Math.round(ex.weight * ex.reps);
       let isUltimate = false;
-      // Balanced Armor-Break Ultimate (+5% bonus only, so Boss isn't defeated prematurely)
       if (state.rage >= 100) {
         baseDmg = Math.round(baseDmg * 1.05);
         state.rage = 0;
@@ -1464,7 +1421,7 @@
     }
 
     function executeFinisherAttack(btnEl) {
-      flashButton(btnEl);
+      triggerButtonFeedback(btnEl);
       const sel = document.getElementById("finisherPresetSelect").value;
       const name = sel === "CUSTOM"
         ? (document.getElementById("customFinisherName").value.trim() || "自訂補刀動作")
@@ -1473,7 +1430,7 @@
       const r = parseInt(document.getElementById("finisherReps").value, 10) || 10;
 
       if (!state.battleStarted) startBattle();
-      const dmg = Math.round(w * r * 1.1); // +10% finisher bonus
+      const dmg = Math.round(w * r * 1.1);
       const actorTag = state.coopMode ? `[P${state.coopActivePlayer}] ` : "";
       applyDamageToBoss(dmg, `${actorTag}⚡補刀：${name} (${w}kg×${r})`, true);
       startRestTimer();
@@ -1574,7 +1531,6 @@
       document.getElementById("totalDmgBadge").textContent = `累計輸出: ${state.totalDamage.toLocaleString()}`;
       document.getElementById("startBattleBtn").textContent = state.battleStarted ? "🔥 戰鬥中" : "⚔️ 開戰";
 
-      // Co-op controls
       const coopBtn = document.getElementById("coopToggleBtn");
       coopBtn.textContent = state.coopMode ? "🤝 雙人合作" : "👤 單人模式";
       const coopBar = document.getElementById("coopBar");
@@ -1616,7 +1572,6 @@
       `).join("");
     }
 
-    // ====== STEP 6: CONFIRM BEFORE FINISH SUMMARY ======
     function askConfirmFinish() {
       playSfx("click");
       document.getElementById("confirmFinishModal").classList.add("active");
@@ -1712,7 +1667,6 @@
       goScreen("home");
     }
 
-    // ====== STEP 8: LEADERBOARD (Friend Battle Codes) ======
     function getMyCumulativeDmg() {
       return state.history.reduce((sum, item) => sum + (item.totalDamage || 0), 0);
     }
@@ -1784,7 +1738,6 @@
       `).join("");
     }
 
-    // ====== HISTORY & ALBUM ======
     function renderHistory() {
       const el = document.getElementById("historyList");
       if (!state.history.length) {
