@@ -531,6 +531,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 8px;
     }
@@ -566,6 +567,14 @@
     }
 
     .stepper-val { font-size: 12px; font-weight: 800; text-align: center; }
+    .stepper-input { width: 46px; min-width: 0; min-height: 30px; padding: 3px 2px; background: #1e2436; color: var(--text-main); border: 1px dashed rgba(250,204,21,.65); border-radius: 7px; font-size: 13px; font-weight: 900; text-align: center; }
+    .stepper-input:focus { outline: 2px solid var(--gold); border-style: solid; }
+    .stepper-unit { font-size: 11px; font-weight: 800; color: var(--text-muted); }
+    .add-exercise-btn { width: 100%; margin: 2px 0 12px; padding: 13px; border: 2px dashed rgba(250,204,21,.75); border-radius: 12px; background: rgba(250,204,21,.08); color: var(--gold-light); font-size: 15px; font-weight: 900; cursor: pointer; }
+    .add-exercise-btn:active { transform: scale(.98); }
+    .latest-set { border-color: rgba(250,204,21,.85) !important; background: rgba(250,204,21,.10); font-size: 13px !important; font-weight: 800; align-items: center; }
+    .older-sets { max-height: 132px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
+    .older-sets-label { font-size: 11px; color: var(--text-muted); margin: 8px 0 2px; }
 
     .coop-bar {
       display: none;
@@ -632,7 +641,14 @@
       max-height: 90vh;
       overflow-y: auto;
     }
-  </style>
+  button,.nav-tile,.day-tab,.ex-card{touch-action:manipulation;-webkit-tap-highlight-color:rgba(253,224,71,.55)}
+button:active,.nav-tile:active{transform:scale(.90)!important;filter:brightness(1.55)!important;box-shadow:0 0 0 4px rgba(253,224,71,.75),0 0 26px rgba(253,224,71,.9)!important}
+.tap-ripple{position:fixed;width:18px;height:18px;border:3px solid #fde047;border-radius:50%;pointer-events:none;z-index:999;transform:translate(-50%,-50%);animation:ripple .55s ease-out forwards}
+@keyframes ripple{to{width:110px;height:110px;opacity:0}}
+.chip{display:inline-block;padding:2px 7px;border-radius:999px;background:#1e293b;font-size:10px;color:#bae6fd;margin:2px}
+.set-row{display:flex;justify-content:space-between;gap:6px;padding:7px;border:1px solid #334155;border-radius:9px;margin:5px 0;font-size:12px}
+.compare-wrap{position:relative;overflow:hidden;border-radius:12px;background:#000}.compare-wrap img{width:100%;display:block}.compare-top{position:absolute;inset:0;overflow:hidden}.compare-top img{width:100%;height:100%;object-fit:cover}
+</style>
 </head>
 <body>
   <!-- Royalty-free real workout audio file slot (upload bgm.mp3 to repo root) -->
@@ -685,6 +701,7 @@
         <button class="nav-tile primary-battle" onclick="goScreen('battle')">
           <span class="tile-icon">⚔️</span>
           <span class="tile-title">開始戰鬥（單人／雙人合作討伐）</span>
+          <span class="tile-desc">呢個時代，人人都要健身救世界！</span>
         </button>
 
         <button class="nav-tile" onclick="goScreen('profile')">
@@ -723,7 +740,10 @@
               📷 更換／拍攝體態頭像
               <input type="file" accept="image/*" capture="user" style="display:none;" onchange="handleProfileAvatarUpload(event)" />
             </label>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:5px;">操練結算後拍照亦會自動同步更新此照片</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:5px;">🔒 相片只存喺你部手機瀏覽器 localStorage，唔會上傳伺服器，其他人睇唔到；清除瀏覽器資料會刪除。</div>
+<label style="display:flex;gap:6px;align-items:center;margin-top:7px"><input type="checkbox" id="autoAvatarChk"> 結算相自動做頭像（預設關）</label>
+<label>訓練級別</label><select id="profLevel"><option value="beginner">新手</option><option value="intermediate">中級</option><option value="advanced">進階</option></select>
+<label>重量單位</label><select id="profUnit"><option value="kg">kg</option><option value="lbs">lbs</option></select>
           </div>
         </div>
 
@@ -775,7 +795,7 @@
                 <span style="font-size:11px; color:var(--gold); font-weight:800;" id="bossStageTag">PHASE 1 · 部位主宰</span>
                 <div style="text-align:right;">
                   <div style="font-size:10px; color:var(--text-muted);" id="bossHpLockNote">開戰前改重量自動調校HP</div>
-                  <div style="font-size:10px; color:var(--gold-light); font-weight:700;">(HP=總訓練重量)</div>
+                  <div style="font-size:10px; color:var(--gold-light); font-weight:700;">(HP＝課表總訓練量，做晒就打得死)</div>
                 </div>
               </div>
               <div style="font-size:16px; font-weight:900; margin-top:1px;" id="bossNameDisplay">巨胸鋼鐵巨獸</div>
@@ -815,7 +835,7 @@
               <input type="checkbox" id="bypassCooldownChk" /> 免冷卻
             </label>
             <button class="btn btn-emerald btn-sm" id="startBattleBtn" onclick="startBattle()">⚔️ 開戰</button>
-            <button class="btn btn-crimson btn-sm" onclick="askConfirmFinish()">🏁 結束結算</button>
+            <button class="btn btn-outline btn-sm" onclick="undoLastSet()">↩️ 撤銷上一組</button><button class="btn btn-outline btn-sm" onclick="abandonBattle()">🗑️ 放棄今課</button><button class="btn btn-outline btn-sm" onclick="newBattle()">🆕 開新一課</button><button class="btn btn-crimson btn-sm" onclick="askConfirmFinish()">🏁 結束結算</button>
           </div>
         </div>
 
@@ -831,11 +851,11 @@
 
         <div class="rest-banner" id="restBanner">
           <div>
-            <div style="font-size:10px; color:#a7f3d0; font-weight:700;">⏳ 組間休息恢復中（90秒）</div>
+            <div style="font-size:10px; color:#a7f3d0; font-weight:700;">⏳ 組間休息恢復中 <select id="restSelect" onchange="setRestSeconds(this.value)"><option>60</option><option selected>90</option><option>120</option><option>150</option><option>180</option></select> 秒</div>
             <div style="font-size:17px; font-weight:900; color:#fff;" id="restTimerText">01:30</div>
           </div>
           <div style="display:flex; gap:5px;">
-            <button class="btn btn-outline btn-sm" onclick="resetRestTimer()">重設 90s</button>
+            <button class="btn btn-outline btn-sm" onclick="resetRestTimer()">重設</button>
             <button class="btn btn-emerald btn-sm" onclick="skipRestTimer()">⏩ 跳過</button>
           </div>
         </div>
@@ -846,7 +866,7 @@
           <span>🏋️ 今日課表 (可隨時改動作/調重量)</span>
           <span style="font-size:11px; color:var(--text-muted);" id="totalDmgBadge">累計輸出: 0</span>
         </div>
-        <div id="exerciseList"></div>
+        <div class="card" id="bossRulesCard" style="padding:10px"><b>👑 Boss 規則：</b>HP＝今日課表全部組數嘅總訓練量（重量×次數×組數）。照課表做晒，Boss 就會啱啱好被打死，唔使驚做漏；補刀／超頻係額外加操。開戰後 HP 鎖定。</div><div id="exerciseList"></div><div class="card"><h3 class="section-title">🧾 今課已完成組數（可撤銷／編輯／刪除）</h3><div id="sessionSetList">未有組數</div></div>
 
         <div class="card card-gold" style="margin-top:12px;">
           <h3 class="section-title">⚡ 自選補刀／加操連擊（不限部位）</h3>
@@ -860,7 +880,7 @@
               <option value="雙槓撐體 (Dips)">胸/三頭｜雙槓撐體 (Dips)</option>
               <option value="啞鈴側平舉">肩膊｜啞鈴側平舉</option>
               <option value="懸垂舉腿">核心｜懸垂舉腿</option>
-              <option value="CUSTOM">✍️ 自訂輸入任何動作名稱...</option>
+              <option value="掌上壓">徒手｜掌上壓（用體重計）</option><option value="引體上升">徒手｜引體上升（用體重計）</option><option value="CUSTOM">✍️ 自訂輸入任何動作名稱...</option>
             </select>
           </div>
           <div class="form-group" id="customFinisherNameWrap" style="display:none;">
@@ -892,7 +912,7 @@
           <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyMyFriendCode()">📋 複製我嘅戰友碼</button>
           <button class="btn btn-gold btn-sm" style="flex:1;" onclick="importFriendCode()">➕ 貼上朋友戰友碼</button>
         </div>
-        <div id="leaderboardList"></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px"><select id="lbScope" onchange="renderLeaderboard()"><option value="friends">朋友榜</option><option value="system">全系統榜（示範／本機）</option></select><select id="lbGender" onchange="renderLeaderboard()"><option value="all">全部性別</option><option>男</option><option>女</option></select><select id="lbDay" onchange="renderLeaderboard()"><option value="all">全部部位</option><option value="chest">胸</option><option value="back">背</option><option value="legs">腳</option><option value="shoulders">肩</option><option value="arms">手臂</option><option value="cardio">有氧</option></select></div><div style="font-size:11px;color:var(--text-muted)">排名用相對分數＝累計傷害÷體重，唔同體重都公平啲；級別按相對分數分。未有後端前，全系統榜只係本機示範數據，會清楚標明。</div><div id="leaderboardList"></div>
       </div>
     </div>
 
@@ -901,7 +921,7 @@
         <span>📜 歷史戰績紀錄</span>
         <button class="btn btn-outline btn-sm" onclick="clearHistory()">清除紀錄</button>
       </div>
-      <div id="historyList"></div>
+      <div id="historyExtras"></div><div id="historyList"></div>
     </div>
 
     <div id="screen-album" class="screen">
@@ -912,7 +932,7 @@
           <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleManualAlbumUpload(event)" />
         </label>
       </div>
-      <div class="album-grid" id="albumGrid"></div>
+      <div class="card"><div style="font-size:12px">🔒 相片只存本機瀏覽器，唔上傳、其他人睇唔到。</div><h3 class="section-title">🔀 兩張相並排／滑動對比</h3><div style="display:flex;gap:6px"><select id="cmpA" onchange="renderCompare()"></select><select id="cmpB" onchange="renderCompare()"></select></div><div id="compareBox" style="margin-top:8px"></div><input type="range" min="0" max="100" value="50" style="width:100%" oninput="setCompare(this.value)"></div><div class="album-grid" id="albumGrid"></div>
     </div>
   </div>
 
@@ -936,7 +956,7 @@
 
       <div class="card" style="padding:12px; margin-bottom:12px;">
         <div style="font-size:13px; font-weight:800; margin-bottom:6px;">📸 操練後體態留念（自由選擇）</div>
-        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">拍下後會自動存入【體態相簿】並更新為【個人資料】最新頭像。</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">相片只存你部手機瀏覽器，唔會上傳，其他人睇唔到。除非你開咗「自動做頭像」，否則唔會換頭像。</div>
         <label class="btn btn-outline btn-sm" style="cursor:pointer; width:100%;">
           📷 開啟相機拍攝／上載體態照
           <input type="file" accept="image/*" capture="user" style="display:none;" onchange="handlePostWorkoutPhoto(event)" />
@@ -944,12 +964,14 @@
         <div id="postPhotoStatus" style="font-size:12px; color:var(--emerald); margin-top:6px;"></div>
       </div>
 
-      <button class="btn btn-emerald" style="margin-bottom:8px;" onclick="shareBattleResult()">📤 分享戰績與《肌戰》App 連結</button>
+      <label>今日體重 kg（自由選擇，可唔填）</label><input type="number" id="finishWeight" min="30" max="250" step="0.1" placeholder="例如 72.5"><button class="btn btn-outline" style="margin:8px 0" onclick="downloadResultCard()">🖼️ 下載分享戰績卡</button><button class="btn btn-emerald" style="margin-bottom:8px;" onclick="shareBattleResult()">📤 分享戰績與《肌戰》App 連結</button>
       <button class="btn btn-gold" onclick="confirmSaveAndCloseFinish()">✅ 儲存戰績並返回主頁</button>
     </div>
   </div>
 
-  <script>
+  <div class="modal-backdrop" id="onboardModal"><div class="modal-box"><h3>👋 第一次嚟肌戰？</h3><p style="font-size:13px;color:var(--text-muted)">揀級別，再填平時訓練重量（可留空），我哋幫你調課表，唔使一嚟就臥推70kg。</p><label>級別</label><select id="obLevel"><option value="beginner">新手</option><option value="intermediate">中級</option><option value="advanced">進階</option></select><label>平時臥推 kg</label><input id="obBench" type="number" min="0" max="300"><label>平時腿推 kg</label><input id="obLeg" type="number" min="0" max="500"><label>平時高位下拉 kg</label><input id="obLat" type="number" min="0" max="300"><button class="btn btn-gold" onclick="finishOnboarding()">開始打怪</button></div></div>
+<div class="modal-backdrop" id="pickerModal"><div class="modal-box"><h3>🏋️ 揀動作</h3><input id="pickerSearch" placeholder="搜尋動作" oninput="renderPicker()" style="width:100%"><div id="pickerList" style="max-height:45vh;overflow:auto;margin:8px 0"></div><label>搵唔到？自行輸入</label><input id="pickerCustom" placeholder="自訂動作名稱" style="width:100%"><button class="btn btn-gold" onclick="applyCustomExercise()">用自訂動作</button><button class="btn btn-outline" onclick="closePicker()">取消</button></div></div>
+<script>
     const DEFAULT_WORKOUTS = {
       chest: {
         label: "胸肌日",
@@ -1010,8 +1032,13 @@
       }
     };
 
-    let state = {
-      profile: JSON.parse(localStorage.getItem("pb_profile")) || {
+    function safeParse(k,f){try{const v=JSON.parse(localStorage.getItem(k));return v==null?f:v}catch(e){return f}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const CAPS={weight:300,legWeight:500,singleWeight:100,reps:100,minutes:180};
+function validateSet(name,weight,reps){weight=Number(weight);reps=Number(reps);const cap=/腿推|深蹲|硬拉/.test(name)?CAPS.legWeight:(/啞鈴|單邊/.test(name)?CAPS.singleWeight:CAPS.weight);if(!isFinite(weight)||!isFinite(reps)||weight<=0||reps<=0)return{ok:false,msg:"重量／次數要大過0"};if(weight>cap)return{ok:false,msg:`⚠️ ${name} 重量上限 ${cap}kg，${weight}kg 已拒絕，唔會計分`};if(reps>CAPS.reps)return{ok:false,msg:`⚠️ 每組次數上限 ${CAPS.reps} 下，已拒絕`};return{ok:true,weight,reps,verified:weight<=cap*0.9}}
+function cardioDamage(minutes,met){minutes=Math.min(Math.max(Number(minutes)||0,0),CAPS.minutes);const eff=Math.min(minutes,45)+Math.max(0,Math.min(minutes,75)-45)*0.8+Math.max(0,minutes-75)*0.6;return{minutes,effective:Math.round(eff*10)/10,damage:Math.round(eff*met*32),rounds:Math.ceil(minutes/5)}}
+let state = {
+      profile: safeParse("pb_profile",null) || {
         name: "肌佬勇者",
         gender: "男",
         height: 175,
@@ -1019,11 +1046,12 @@
         bodyFat: 16,
         avatar: ""
       },
-      history: JSON.parse(localStorage.getItem("pb_history")) || [],
-      album: JSON.parse(localStorage.getItem("pb_album")) || [],
-      friends: JSON.parse(localStorage.getItem("pb_friends")) || [
-        { name: "旺角巨胸王", totalDmg: 38400, wins: 4, bmi: "24.2" },
-        { name: "大埔鐵人阿傑", totalDmg: 26800, wins: 3, bmi: "22.8" }
+      history: safeParse("pb_history",null) || [],
+      album: safeParse("pb_album",null) || [],
+      friends: safeParse("pb_friends",null) || [
+        { name: "旺角巨胸王", totalDmg: 38400, wins: 4, bmi: "24.2", gender:"男", weight:80, demo:true, byDay:{chest:15000,back:9000,legs:8000,shoulders:3400,arms:3000,cardio:0} },
+        { name: "大埔鐵人阿傑", totalDmg: 26800, wins: 3, bmi: "22.8", gender:"男", weight:65, demo:true, byDay:{chest:7000,back:8000,legs:6000,shoulders:2800,arms:3000,cardio:0} },
+        { name: "示範女勇者小美", totalDmg: 18000, wins: 3, bmi: "21.0", gender:"女", weight:55, demo:true, byDay:{chest:4000,back:4000,legs:6000,shoulders:2000,arms:2000,cardio:0} }
       ],
       soundOn: true,
       bgmOn: false,
@@ -1046,7 +1074,7 @@
       restInterval: null,
       lastAttackTime: 0,
       sessionLogs: [],
-      pendingPostPhoto: ""
+      pendingPostPhoto: "", sessionSets:[], sessionSaved:false, sessionId:Date.now(), restSeconds:90, pickerExId:null, lbScope:"friends"
     };
 
     let audioCtx = null;
@@ -1214,7 +1242,8 @@
       document.getElementById("profWeight").value = p.weight;
       document.getElementById("profBodyFat").value = p.bodyFat;
       document.getElementById("profBmiDisplay").value = calcBmi(p.height, p.weight);
-      document.getElementById("profileAvatarPreview").innerHTML = p.avatar ? `<img src="${p.avatar}" alt="avatar" />` : "💪";
+      document.getElementById("profileAvatarPreview").innerHTML = p.avatar ? `<img src="${esc(p.avatar)}" alt="avatar" />` : "💪";
+      document.getElementById("autoAvatarChk").checked=!!p.autoAvatar;document.getElementById("profLevel").value=p.level||"intermediate";document.getElementById("profUnit").value=p.unit||"kg";
     }
 
     function recalcProfilePreview() {
@@ -1241,15 +1270,14 @@
       state.profile.height = parseFloat(document.getElementById("profHeight").value) || 175;
       state.profile.weight = parseFloat(document.getElementById("profWeight").value) || 72;
       state.profile.bodyFat = parseFloat(document.getElementById("profBodyFat").value) || "";
-      localStorage.setItem("pb_profile", JSON.stringify(state.profile));
-      playSfx("bell");
+      state.profile.autoAvatar=document.getElementById("autoAvatarChk").checked;state.profile.level=document.getElementById("profLevel").value;state.profile.unit=document.getElementById("profUnit").value;state.profile.onboarded=true;localStorage.setItem("pb_profile", JSON.stringify(state.profile));playSfx("bell");
       alert("✅ 個人資料已儲存！");
       goScreen("home");
     }
 
     function calcDayPresetVolume(dayKey) {
       const raw = state.workouts[dayKey].exercises.reduce((sum, ex) => sum + (ex.weight * ex.reps * ex.sets), 0);
-      const withShield = Math.round(raw * 1.03);
+      const withShield = Math.round(raw); // HP=planned volume exactly
       return state.coopMode ? withShield * 2 : withShield;
     }
 
@@ -1278,27 +1306,10 @@
       renderBattle();
     }
 
-    function selectDay(dayKey) {
-      if (state.battleStarted && state.totalDamage > 0) {
-        if (!confirm("你正在戰鬥中，切換訓練日會重設今場進度，確定切換？")) return;
-      }
-      playSfx("click");
-      state.currentDay = dayKey;
-      state.battleStarted = false;
-      state.lockedMaxHp = null;
-      state.overdrivePhase = false;
-      state.overdriveRound = 0;
-      state.rage = 0;
-      state.totalDamage = 0;
-      state.p1Damage = 0;
-      state.p2Damage = 0;
-      state.sessionLogs = [];
-      state.currentHp = calcDayPresetVolume(dayKey);
-      stopBattleTimer();
-      state.elapsedSec = 0;
-      renderBattle();
-    }
-
+    function resetBattle(dayKey){state.currentDay=dayKey||state.currentDay;state.battleStarted=false;state.lockedMaxHp=null;state.overdrivePhase=false;state.overdriveRound=0;state.rage=0;state.totalDamage=0;state.p1Damage=0;state.p2Damage=0;state.sessionLogs=[];state.sessionSets=[];state.sessionSaved=false;state.sessionId=Date.now();state.lastAttackTime=0;Object.values(state.workouts).forEach(d=>{d.exercises=d.exercises.filter(e=>!e.added);d.exercises.forEach(e=>e.completed=0)});stopBattleTimer();skipRestTimer();state.elapsedSec=0;state.currentHp=calcDayPresetVolume(state.currentDay);const t=document.getElementById("battleTimerText");if(t)t.textContent="00:00";renderBattle()}
+    function newBattle(){if(state.totalDamage>0&&!confirm("開新一課會清除今課未儲存進度，確定？"))return;resetBattle(state.currentDay)}
+    function abandonBattle(){if(!confirm("放棄今課？未儲存進度會清除。"))return;resetBattle(state.currentDay);goScreen("home")}
+    function selectDay(dayKey) {if(dayKey!==state.currentDay&&state.battleStarted&&state.totalDamage>0&&!confirm("你正在戰鬥中，切換訓練日會重設今場進度，確定切換？"))return;playSfx("click");resetBattle(dayKey)}
     function startBattle() {
       if (state.battleStarted) return;
       playSfx("crit");
@@ -1325,22 +1336,15 @@
       return `${m}:${s}`;
     }
 
-    function updateExerciseField(exId, field, delta) {
-      playSfx("click");
-      const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
-      if (!ex) return;
-      ex[field] = Math.max(1, ex[field] + delta);
-      if (state.lockedMaxHp === null) {
-        state.currentHp = calcDayPresetVolume(state.currentDay);
-      }
-      renderBattle();
-    }
-
+    function updateExerciseField(exId,field,delta){playSfx("click");const ex=state.workouts[state.currentDay].exercises.find(i=>i.id===exId);if(!ex)return;let v=ex[field]+delta;if(field==="weight"){const cap=/腿推/.test(ex.name)?500:(/啞鈴/.test(ex.name)?100:300);v=Math.min(cap,Math.max(0,Math.round(v*10)/10))}else v=Math.min(100,Math.max(1,v));ex[field]=v;if(state.lockedMaxHp===null)state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}
+    function setExerciseField(exId,field,rawValue){const ex=state.workouts[state.currentDay].exercises.find(i=>i.id===exId);if(!ex)return;let v=Number(rawValue);if(!isFinite(v)){renderBattle();return}if(field==="weight"){if(state.profile.unit==="lbs")v=v/2.20462;const cap=/腿推|深蹲|硬拉/.test(ex.name)?500:(/啞鈴|單邊/.test(ex.name)?100:300);if(v<=0||v>cap){alert(`⚠️ ${ex.name} 重量要喺 0.1–${cap}kg 之間，${Math.round(v*10)/10}kg 已拒絕`);renderBattle();return}v=Math.round(v*10)/10}else{v=Math.round(v);if(v<1||v>100){alert("⚠️ 每組次數要喺 1–100 下之間，已拒絕");renderBattle();return}}ex[field]=v;playSfx("click");if(state.lockedMaxHp===null)state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}
+    function addTrainingExercise(){if(state.battleStarted||state.lockedMaxHp!==null){alert("已經開戰喇，新增項目要開戰前加；而家想加操請用下面補刀。");return}if(state.currentDay==="cardio")return;playSfx("click");const ex={id:"added-"+Date.now()+"-"+Math.floor(Math.random()*100000),name:"新增訓練項目",weight:20,reps:10,sets:4,completed:0,isDualCable:false,added:true};state.workouts[state.currentDay].exercises.push(ex);state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle();state.pickerIsNew=true;openPicker(ex.id)}
+    function removeAddedExercise(exId){if(state.battleStarted||state.lockedMaxHp!==null)return;const day=state.workouts[state.currentDay];day.exercises=day.exercises.filter(e=>!(e.id===exId&&e.added));state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}
     function renameExercise(exId) {
       playSfx("click");
       const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
       if (!ex) return;
-      const newName = prompt("輸入現場替換動作名稱：", ex.name);
+      openPicker(exId);return; const newName=null;
       if (newName && newName.trim()) {
         ex.name = newName.trim();
         renderBattle();
@@ -1387,15 +1391,7 @@
         return;
       }
 
-      const defaultDay = DEFAULT_WORKOUTS[state.currentDay];
-      const origEx = defaultDay.exercises.find(i => i.id === exId);
-      if (origEx && ex.weight > origEx.weight * 1.3) {
-        if (!confirm(`⚠️ 偵測到非人類力量波動（${ex.weight}kg 比基準高超過 30%）！確定你真係推到唔係手殘入錯？`)) {
-          return;
-        }
-      }
-
-      if (!state.battleStarted) startBattle();
+      const v=validateSet(ex.name,ex.weight,ex.reps);if(!v.ok){alert(v.msg);return} if(!state.battleStarted) startBattle();
       state.lastAttackTime = now;
 
       let baseDmg = Math.round(ex.weight * ex.reps);
@@ -1408,9 +1404,7 @@
         state.rage = Math.min(100, state.rage + 25);
       }
 
-      ex.completed++;
-      const actorTag = state.coopMode ? `[P${state.coopActivePlayer}] ` : "";
-      applyDamageToBoss(baseDmg, `${actorTag}${ex.name} (${ex.weight}kg×${ex.reps})`, isUltimate);
+      const actorTag=state.coopMode?`[P${state.coopActivePlayer}] `:"";recordSet({exId:ex.id,name:ex.name,weight:ex.weight,reps:ex.reps,dmg:baseDmg,volume:ex.weight*ex.reps,player:state.coopActivePlayer,day:state.currentDay,verified:v.verified});applyDamageToBoss(baseDmg,`${actorTag}${ex.name} (${ex.weight}kg×${ex.reps})${v.verified?"":" ⚠️未驗證"}`,isUltimate,true);saveLastAndPR(ex.name,ex.weight,ex.reps);
       startRestTimer();
     }
 
@@ -1425,34 +1419,11 @@
       const name = sel === "CUSTOM"
         ? (document.getElementById("customFinisherName").value.trim() || "自訂補刀動作")
         : sel;
-      const w = parseFloat(document.getElementById("finisherWeight").value) || 10;
-      const r = parseInt(document.getElementById("finisherReps").value, 10) || 10;
-
-      if (!state.battleStarted) startBattle();
-      const dmg = Math.round(w * r * 1.1);
-      const actorTag = state.coopMode ? `[P${state.coopActivePlayer}] ` : "";
-      applyDamageToBoss(dmg, `${actorTag}⚡補刀：${name} (${w}kg×${r})`, true);
+      let w=parseFloat(document.getElementById("finisherWeight").value)||0;let r=parseInt(document.getElementById("finisherReps").value,10)||0;const bw=/掌上壓|引體上升|雙槓/.test(name);if(bw)w=Number(state.profile.weight)||70;const v=validateSet(name,w,r);if(!v.ok){alert(v.msg);return}if(!state.battleStarted)startBattle();const dmg=Math.round(w*r*1.1);const actorTag=state.coopMode?`[P${state.coopActivePlayer}] `:"";recordSet({exId:"finisher",name:"⚡補刀："+name,weight:w,reps:r,dmg,volume:w*r,player:state.coopActivePlayer,day:state.currentDay,verified:v.verified});applyDamageToBoss(dmg,`${actorTag}⚡補刀：${name} (${w}kg×${r})`,true,true);saveLastAndPR(name,w,r);
       startRestTimer();
     }
 
-    function applyDamageToBoss(dmg, logLabel, isCrit) {
-      state.totalDamage += dmg;
-      if (state.coopMode) {
-        if (state.coopActivePlayer === 1) state.p1Damage += dmg;
-        else state.p2Damage += dmg;
-      }
-      state.currentHp = Math.max(0, state.currentHp - dmg);
-      state.sessionLogs.push(`${logLabel} ➔ -${dmg} HP`);
-
-      const art = document.getElementById("bossCardArt");
-      art.classList.remove("shake");
-      void art.offsetWidth;
-      art.classList.add("shake");
-
-      playSfx(isCrit ? "crit" : "hit");
-      triggerDamagePopup(isCrit ? `💥 破甲重擊 -${dmg}!` : `-${dmg}`);
-      renderBattle();
-    }
+    function applyDamageToBoss(dmg,logLabel,isCrit,alreadyRecorded){if(!alreadyRecorded){state.totalDamage+=dmg;state.currentHp=Math.max(0,state.currentHp-dmg)}state.sessionLogs.push(`${logLabel} ➔ -${dmg} HP`);const art=document.getElementById("bossCardArt");art.classList.remove("shake");void art.offsetWidth;art.classList.add("shake");playSfx(isCrit?"crit":"hit");triggerDamagePopup(isCrit?`💥 破甲重擊 -${dmg}!`:`-${dmg}`);renderBattle()}
 
     function activateOverdrive() {
       state.overdrivePhase = true;
@@ -1466,7 +1437,7 @@
 
     function startRestTimer() {
       if (state.restInterval) clearInterval(state.restInterval);
-      state.restSec = 90;
+      state.restSec = state.restSeconds||90;
       document.getElementById("restBanner").classList.add("active");
       document.getElementById("restTimerText").textContent = formatSec(state.restSec);
 
@@ -1476,8 +1447,7 @@
         if (state.restSec <= 3 && state.restSec > 0) playSfx("click");
         if (state.restSec <= 0) {
           clearInterval(state.restInterval);
-          playSfx("bell");
-          document.getElementById("restBanner").classList.remove("active");
+          playSfx("bell");setTimeout(()=>playSfx("bell"),350);if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);document.getElementById("restBanner").classList.remove("active");
         }
       }, 1000);
     }
@@ -1529,6 +1499,7 @@
       document.getElementById("overdriveBanner").style.display = state.currentHp === 0 ? "block" : "none";
       document.getElementById("totalDmgBadge").textContent = `累計輸出: ${state.totalDamage.toLocaleString()}`;
       document.getElementById("startBattleBtn").textContent = state.battleStarted ? "🔥 戰鬥中" : "⚔️ 開戰";
+      const bossRules=document.getElementById("bossRulesCard"); if(bossRules) bossRules.style.display = state.battleStarted ? "none" : "";
 
       const coopBtn = document.getElementById("coopToggleBtn");
       coopBtn.textContent = state.coopMode ? "🤝 雙人合作" : "👤 單人模式";
@@ -1546,29 +1517,32 @@
         <div class="ex-card ${ex.completed >= ex.sets ? "done" : ""}">
           <div class="ex-header">
             <div>
-              <span class="ex-name">${ex.name}</span>
+              <span class="ex-name">${esc(ex.name)}</span>${ex.added?'<span class="chip">新增項目</span>':""}<span class="chip">${loadLabel(ex.name)}</span>${lastWeight(ex.name)?`<span class="chip">上次 ${lastWeight(ex.name)}kg</span>`:""}
               <span style="font-size:11px; color:var(--gold); margin-left:6px;">(${ex.completed}/${ex.sets}組)</span>
             </div>
             <div style="display:flex; gap:4px;">
               ${ex.isDualCable ? `<button class="btn btn-outline btn-sm" onclick="toggleDualCableMode('${ex.id}')">切換龍門架</button>` : ""}
+              ${ex.added && !state.battleStarted ? `<button class="btn btn-outline btn-sm" onclick="removeAddedExercise('${ex.id}')">刪除項目</button>` : ""}
               <button class="btn btn-outline btn-sm" onclick="renameExercise('${ex.id}')">✏️ 改動作</button>
             </div>
           </div>
           <div class="stepper-row">
             <div class="stepper-box">
               <button onclick="updateExerciseField('${ex.id}', 'weight', -2.5)">-</button>
-              <div class="stepper-val">${ex.weight} kg</div>
+              <span style="display:flex;align-items:center;gap:2px"><input class="stepper-input" type="number" inputmode="decimal" min="0.1" step="0.5" value="${state.profile.unit==="lbs"?Math.round(ex.weight*2.20462*10)/10:ex.weight}" aria-label="${esc(ex.name)}重量，撳入直接改" title="撳入直接改重量" onchange="setExerciseField('${ex.id}','weight',this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span class="stepper-unit">${state.profile.unit==="lbs"?"lbs":"kg"}</span></span>
               <button onclick="updateExerciseField('${ex.id}', 'weight', 2.5)">+</button>
             </div>
             <div class="stepper-box">
               <button onclick="updateExerciseField('${ex.id}', 'reps', -1)">-</button>
-              <div class="stepper-val">${ex.reps} 下</div>
+              <span style="display:flex;align-items:center;gap:2px"><input class="stepper-input" type="number" inputmode="numeric" min="1" max="100" step="1" value="${ex.reps}" aria-label="${esc(ex.name)}次數，撳入直接改" title="撳入直接改次數" onchange="setExerciseField('${ex.id}','reps',this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span class="stepper-unit">下</span></span>
               <button onclick="updateExerciseField('${ex.id}', 'reps', 1)">+</button>
             </div>
             <button class="btn btn-gold btn-sm" onclick="attackWithExercise('${ex.id}', this)">💥 攻擊</button>
           </div>
         </div>
-      `).join("");
+      `).join("") + (state.currentDay !== "cardio" && !state.battleStarted && state.lockedMaxHp === null
+        ? `<button class="add-exercise-btn" onclick="addTrainingExercise()">➕ 新增訓練項目<span style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);margin-top:3px">開戰前預先加動作，Boss HP 會跟住自動調整；開戰後加操先用補刀</span></button>`
+        : "");
     }
 
     function askConfirmFinish() {
@@ -1595,13 +1569,8 @@
         ? `<div><strong>雙人貢獻：</strong>P1 (${state.p1Damage.toLocaleString()}) · P2 (${state.p2Damage.toLocaleString()})</div>`
         : "";
 
-      document.getElementById("summaryStatsBox").innerHTML = `
-        <div><strong>討伐目標：</strong>${day.label} — ${day.bossName}</div>
-        <div><strong>戰鬥結果：</strong>${victory ? "🏆 討伐成功！" : "⚠️ 尚未完全擊倒（可下次再戰）"}</div>
-        <div><strong>累計總傷害：</strong>${state.totalDamage.toLocaleString()} DMG</div>
-        ${coopLine}
-        <div><strong>訓練總時長：</strong>${formatSec(state.elapsedSec)}</div>
-      `;
+      const planned=day.exercises.reduce((a,e)=>a+e.sets,0),done=day.exercises.reduce((a,e)=>a+Math.min(e.completed,e.sets),0),vol=state.sessionSets.reduce((a,x)=>a+(x.volume||0),0);
+      document.getElementById("summaryStatsBox").innerHTML=`<div><strong>討伐目標：</strong>${esc(day.label)} — ${esc(day.bossName)}</div><div><strong>結果：</strong>${victory?"🏆 討伐成功！":"⚠️ 未完全擊倒"}</div><div><strong>總傷害：</strong>${state.totalDamage.toLocaleString()} DMG｜<strong>總訓練量：</strong>${Math.round(vol).toLocaleString()} kg</div><div><strong>完成率：</strong>${planned?Math.round(done/planned*100):0}%（${done}/${planned}組）</div>${coopLine}<div><strong>時長：</strong>${formatSec(state.elapsedSec)}</div><div><strong>PR：</strong>${esc(prSummary())}</div><hr><b>逐組明細</b>${state.sessionSets.map((x,i)=>`<div>${i+1}. ${esc(x.name)} ${x.weight}kg×${x.reps} ＝ ${x.dmg.toLocaleString()} DMG${x.verified?"":" ⚠️未驗證"}</div>`).join("")||"<div>未有組數</div>"}`;
       document.getElementById("finishModal").classList.add("active");
     }
 
@@ -1611,7 +1580,7 @@
       const reader = new FileReader();
       reader.onload = () => {
         state.pendingPostPhoto = reader.result;
-        document.getElementById("postPhotoStatus").textContent = "✅ 已拍攝體態照！儲存結算時將自動寫入相簿與個人資料。";
+        document.getElementById("postPhotoStatus").textContent = "✅ 已拍攝體態照！儲存時寫入本機相簿；自動做頭像要你開咗開關先會。";
       };
       reader.readAsDataURL(file);
     }
@@ -1631,8 +1600,7 @@
       }
     }
 
-    function confirmSaveAndCloseFinish() {
-      playSfx("click");
+    function confirmSaveAndCloseFinish(){if(state.sessionSaved)return;state.sessionSaved=true;playSfx("click");
       const day = state.workouts[state.currentDay];
       const dateStr = new Date().toLocaleDateString("zh-HK");
 
@@ -1644,7 +1612,7 @@
         totalDamage: state.totalDamage,
         duration: formatSec(state.elapsedSec),
         coop: state.coopMode,
-        logs: state.sessionLogs.slice(0, 15)
+        logs: state.sessionLogs.slice(0,50), sets:state.sessionSets, dayKey:state.currentDay, volume:state.sessionSets.reduce((a,x)=>a+(x.volume||0),0), weight:parseFloat(document.getElementById("finishWeight").value)||null
       });
       localStorage.setItem("pb_history", JSON.stringify(state.history));
 
@@ -1652,17 +1620,16 @@
         state.album.unshift({
           id: Date.now(),
           date: dateStr,
-          dayLabel: day.label,
+          dayLabel: day.label, weight:parseFloat(document.getElementById("finishWeight").value)||null,
           imageUrl: state.pendingPostPhoto
         });
         localStorage.setItem("pb_album", JSON.stringify(state.album));
 
-        state.profile.avatar = state.pendingPostPhoto;
-        localStorage.setItem("pb_profile", JSON.stringify(state.profile));
+if(state.profile.autoAvatar){state.profile.avatar=state.pendingPostPhoto;localStorage.setItem("pb_profile",JSON.stringify(state.profile))}
       }
 
-      document.getElementById("finishModal").classList.remove("active");
-      selectDay(state.currentDay);
+      const fw=parseFloat(document.getElementById("finishWeight").value);if(fw>=30&&fw<=250){const wl=safeParse("pb_weightlog",[]);wl.push({date:dateStr,weight:fw});localStorage.setItem("pb_weightlog",JSON.stringify(wl));state.profile.weight=fw;localStorage.setItem("pb_profile",JSON.stringify(state.profile))}
+      document.getElementById("finishModal").classList.remove("active");resetBattle(state.currentDay);
       goScreen("home");
     }
 
@@ -1676,8 +1643,7 @@
         name: state.profile.name || "肌佬勇者",
         totalDmg: getMyCumulativeDmg(),
         wins: state.history.length,
-        bmi: calcBmi(state.profile.height, state.profile.weight)
-      };
+        bmi:calcBmi(state.profile.height,state.profile.weight),gender:state.profile.gender,weight:state.profile.weight,byDay:myByDay()};
       const code = "PB-" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
       if (navigator.clipboard) {
         navigator.clipboard.writeText(code);
@@ -1697,7 +1663,7 @@
       try {
         const jsonStr = decodeURIComponent(escape(atob(raw.trim().slice(3))));
         const friend = JSON.parse(jsonStr);
-        if (!friend.name) throw new Error();
+        if(!friend.name||typeof friend.name!=="string")throw new Error();friend.name=friend.name.slice(0,30);friend.totalDmg=Math.min(10000000,Math.max(0,Number(friend.totalDmg)||0));friend.wins=Math.min(10000,Math.max(0,Number(friend.wins)||0));friend.weight=Math.min(250,Math.max(30,Number(friend.weight)||70));friend.gender=["男","女","其他"].includes(friend.gender)?friend.gender:"其他";friend.demo=false;
         const existingIdx = state.friends.findIndex(f => f.name === friend.name);
         if (existingIdx >= 0) state.friends[existingIdx] = friend;
         else state.friends.push(friend);
@@ -1777,9 +1743,7 @@
           dayLabel: "體態紀錄",
           imageUrl: reader.result
         });
-        localStorage.setItem("pb_album", JSON.stringify(state.album));
-        state.profile.avatar = reader.result;
-        localStorage.setItem("pb_profile", JSON.stringify(state.profile));
+localStorage.setItem("pb_album",JSON.stringify(state.album));if(state.profile.autoAvatar){state.profile.avatar=reader.result;localStorage.setItem("pb_profile",JSON.stringify(state.profile))}
         renderAlbum();
       };
       reader.readAsDataURL(file);
@@ -1801,6 +1765,90 @@
         </div>
       `).join("");
     }
+
+    
+    // ===== 2026-12-12 modifications =====
+    DEFAULT_WORKOUTS.cardio={label:"有氧日",bossName:"心肺風暴魔神",cardImg:"legs.png?v=3",emoji:"🏃",exercises:[{id:"cardio1",name:"有氧訓練",weight:1,reps:1,sets:1,completed:0}]};
+    if(!state.workouts.cardio)state.workouts.cardio=JSON.parse(JSON.stringify(DEFAULT_WORKOUTS.cardio));
+    function loadLabel(n){if(/掌上壓|引體|雙槓/.test(n))return"徒手·體重計";if(/啞鈴/.test(n))return"單邊重量";if(/龍門架|雙邊/.test(n))return"雙邊總重";return"雙邊／總重"}
+    function displayWeight(kg){return state.profile.unit==="lbs"?Math.round(kg*2.20462*10)/10+" lbs":kg+" kg"}
+    function lastWeight(n){const m=safeParse("pb_last",{});return m[n]&&m[n].weight}
+    function saveLastAndPR(n,w,r){const m=safeParse("pb_last",{});m[n]={weight:w,reps:r,date:new Date().toISOString()};localStorage.setItem("pb_last",JSON.stringify(m));const pr=safeParse("pb_prs",{});if(!pr[n]||w>pr[n].weight||(w===pr[n].weight&&r>pr[n].reps)){pr[n]={weight:w,reps:r,date:new Date().toLocaleDateString("zh-HK")};localStorage.setItem("pb_prs",JSON.stringify(pr))}}
+    function prSummary(){const pr=safeParse("pb_prs",{});const a=Object.entries(pr).slice(0,5);return a.length?a.map(([n,x])=>`${n} ${x.weight}kg×${x.reps}`).join("、"):"未有PR"}
+    function recordSet(x){x.id=Date.now()+Math.random();state.sessionSets.push(x);recalcSession()}
+    function recalcSession(){let rage=0,total=0,p1=0,p2=0;Object.values(state.workouts).forEach(d=>d.exercises.forEach(e=>e.completed=0));state.sessionSets.forEach(x=>{total+=x.dmg;if(x.player===2)p2+=x.dmg;else p1+=x.dmg;const ex=state.workouts[x.day]&&state.workouts[x.day].exercises.find(e=>e.id===x.exId);if(ex)ex.completed++;rage=rage>=100?0:Math.min(100,rage+25)});state.totalDamage=total;state.p1Damage=p1;state.p2Damage=p2;state.rage=rage;const max=state.lockedMaxHp??calcDayPresetVolume(state.currentDay);state.currentHp=Math.max(0,max-total)}
+    function undoLastSet(){if(!state.sessionSets.length)return alert("未有組數可以撤銷");state.sessionSets.pop();state.sessionLogs.pop();recalcSession();renderBattle()}
+    function deleteSet(i){state.sessionSets.splice(i,1);recalcSession();renderBattle()}
+    function editSet(i){const x=state.sessionSets[i];const w=prompt("重量 kg",x.weight);if(w===null)return;const r=prompt("次數",x.reps);if(r===null)return;const v=validateSet(x.name,w,r);if(!v.ok)return alert(v.msg);x.weight=v.weight;x.reps=v.reps;x.volume=v.weight*v.reps;x.dmg=Math.round(x.volume*(x.name.includes("補刀")?1.1:1));x.verified=v.verified;recalcSession();renderBattle()}
+    function renderSessionSets(){const el=document.getElementById("sessionSetList");if(!el)return;if(!state.sessionSets.length){el.innerHTML="未有組數";return}const row=(x,i,latest)=>`<div class="set-row${latest?" latest-set":""}"><span>${latest?"⭐ 最新一組｜":""}${i+1}. ${esc(x.name)} ${x.weight}kg×${x.reps} -${x.dmg}${x.verified?"":" ⚠️未驗證"}</span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${latest?`<button class="btn btn-outline btn-sm" onclick="undoLastSet()">撤銷</button>`:""}<button class="btn btn-outline btn-sm" onclick="editSet(${i})">編輯</button><button class="btn btn-outline btn-sm" onclick="deleteSet(${i})">刪除</button></span></div>`;const last=state.sessionSets.length-1;const older=state.sessionSets.slice(0,last).map((x,i)=>row(x,i,false)).reverse().join("");el.innerHTML=row(state.sessionSets[last],last,true)+(older?`<div class="older-sets-label">之前組數（碌落去睇／改）</div><div class="older-sets">${older}</div>`:"")}
+    const _renderBattle=renderBattle;renderBattle=function(){_renderBattle();renderSessionSets();renderCardio()};
+    function setRestSeconds(v){state.restSeconds=Math.min(180,Math.max(60,Number(v)||90))}
+    function openPicker(id){state.pickerExId=id;document.getElementById("pickerModal").classList.add("active");renderPicker()}
+    function closePicker(){document.getElementById("pickerModal").classList.remove("active");if(state.pickerIsNew){state.pickerIsNew=false;const day=state.workouts[state.currentDay];const ex=day.exercises.find(e=>e.id===state.pickerExId);if(ex&&ex.added&&ex.name==="新增訓練項目"){day.exercises=day.exercises.filter(e=>e.id!==ex.id);if(state.lockedMaxHp===null)state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}}}
+    function allExercises(){const a=[];Object.values(DEFAULT_WORKOUTS).forEach(d=>d.exercises.forEach(e=>a.push(e.name)));["掌上壓","引體上升","雙槓撐體","捲腹","平板支撐","波比跳","開合跳"].forEach(n=>a.push(n));return[...new Set(a)]}
+    function renderPicker(){const q=(document.getElementById("pickerSearch").value||"").trim();document.getElementById("pickerList").innerHTML=allExercises().filter(n=>!q||n.includes(q)).map(n=>`<button class="btn btn-outline" style="margin:3px 0" onclick="applyExercise('${esc(n)}')">${esc(n)} <span class="chip">${loadLabel(n)}</span></button>`).join("")}
+    function applyExercise(n){state.pickerIsNew=false;const ex=state.workouts[state.currentDay].exercises.find(e=>e.id===state.pickerExId);if(ex){ex.name=n;if(/掌上壓|引體|雙槓/.test(n))ex.weight=Number(state.profile.weight)||70;else if(lastWeight(n))ex.weight=lastWeight(n)}closePicker();if(state.lockedMaxHp===null)state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}
+    function applyCustomExercise(){const n=document.getElementById("pickerCustom").value.trim();if(n)applyExercise(n.slice(0,40))}
+    function renderCardio(){let el=document.getElementById("cardioCard");if(state.currentDay!=="cardio"){if(el)el.remove();return}document.querySelectorAll(".ex-card").forEach(e=>e.style.display="none");if(el)return;el=document.createElement("div");el.id="cardioCard";el.className="card card-gold";el.innerHTML=`<h3 class="section-title">🏃 有氧日</h3><p style="font-size:12px">攻擊力＝有效分鐘×MET×32；45分鐘後遞減（46–75分鐘80%、75分鐘後60%），每5分鐘＝1回合。手動紀錄未驗證，唔入正式全系統榜。</p><label>活動</label><select id="cardioType"><option value="4.8">快行 MET 4.8</option><option value="6.8">單車 MET 6.8</option><option value="8.5">跑步 MET 8.5</option><option value="9.3">樓梯機 MET 9.3</option><option value="7">划艇機 MET 7.0</option></select><label>分鐘（上限180）</label><input id="cardioMin" type="number" value="30" min="1" max="180"><button class="btn btn-gold" onclick="attackCardio(this)">🔥 有氧攻擊</button><div id="cardioPreview"></div>`;document.getElementById("exerciseList").prepend(el)}
+    function attackCardio(btn){triggerButtonFeedback(btn);const sel=document.getElementById("cardioType"),name=sel.options[sel.selectedIndex].text,met=Number(sel.value),res=cardioDamage(document.getElementById("cardioMin").value,met);if(res.minutes<=0)return alert("入分鐘先");if(!state.battleStarted)startBattle();recordSet({exId:"cardio1",name:"有氧："+name,weight:met,reps:res.minutes,dmg:res.damage,volume:res.damage,player:state.coopActivePlayer,day:"cardio",verified:false});applyDamageToBoss(res.damage,`🏃 ${name} ${res.minutes}分鐘（有效${res.effective}，${res.rounds}回合）⚠️未驗證`,true,true);startRestTimer()}
+    function myByDay(){const m={chest:0,back:0,legs:0,shoulders:0,arms:0,cardio:0};state.history.forEach(h=>{if(h.dayKey&&m[h.dayKey]!==undefined)m[h.dayKey]+=h.totalDamage||0});return m}
+    function tier(rel){return rel>=800?"👑 傳說級":rel>=500?"💎 鑽石級":rel>=300?"🥇 黃金級":rel>=150?"🥈 白銀級":"🥉 青銅級"}
+    renderLeaderboard=function(){const scope=document.getElementById("lbScope")?.value||"friends",gender=document.getElementById("lbGender")?.value||"all",day=document.getElementById("lbDay")?.value||"all";const me={name:(state.profile.name||"肌佬勇者")+" (我)",totalDmg:getMyCumulativeDmg(),wins:state.history.length,gender:state.profile.gender,weight:state.profile.weight,byDay:myByDay(),isMe:true};let all=[me,...state.friends];if(scope==="system")all=all.map(p=>({...p}));all=all.filter(p=>gender==="all"||p.gender===gender).map(p=>{const dmg=day==="all"?p.totalDmg:((p.byDay||{})[day]||0);const rel=dmg/Math.max(30,Number(p.weight)||70);return{...p,dmg,rel}}).sort((a,b)=>b.rel-a.rel);document.getElementById("leaderboardList").innerHTML=(scope==="system"?`<div class="card">⚠️ 未接後端：全系統榜暫時係本機示範，唔係真全服排名。</div>`:"")+all.map((p,i)=>`<div class="card" style="padding:10px;margin-bottom:8px"><b>${i===0?"👑":"#"+(i+1)} ${esc(p.name)}</b> ${p.demo?'<span class="chip">示範</span>':""} <span class="chip">${esc(p.gender||"")}</span><span class="chip">${tier(p.rel)}</span><div style="font-size:12px">相對分數 ${p.rel.toFixed(1)}（傷害${p.dmg.toLocaleString()}÷體重${p.weight||70}kg）· 場數${p.wins||0}</div></div>`).join("")};
+    renderHistory=function(){const pr=safeParse("pb_prs",{}),wl=safeParse("pb_weightlog",[]);document.getElementById("historyExtras").innerHTML=`<div class="card"><h3 class="section-title">🏅 PR清單</h3>${Object.entries(pr).map(([n,x])=>`<div>${esc(n)}：${x.weight}kg×${x.reps}（${esc(x.date)}）</div>`).join("")||"未有PR"}<h3 class="section-title" style="margin-top:10px">⚖️ 體重走勢</h3>${wl.length?wl.slice(-12).map(x=>`<div>${esc(x.date)}：${x.weight}kg ${"█".repeat(Math.max(1,Math.round((x.weight-40)/3)))}</div>`).join(""):"結算時填體重就會有走勢"}</div>`;const el=document.getElementById("historyList");el.innerHTML=state.history.length?state.history.map(h=>`<div class="card card-gold"><div>${esc(h.date)} · ${esc(h.dayLabel)} ${h.coop?"🤝":""}</div><b>討伐：${esc(h.bossName)}</b><div>總輸出 ${Number(h.totalDamage||0).toLocaleString()} DMG｜訓練量 ${Math.round(h.volume||0).toLocaleString()}kg ${h.weight?"｜體重"+h.weight+"kg":""}</div><div style="font-size:11px;color:var(--text-muted)">${(h.logs||[]).map(esc).join(" ｜ ")}</div></div>`).join(""):`<div class="card">暫時未有紀錄</div>`};
+    renderAlbum=function(){const opts=state.album.map((x,i)=>`<option value="${i}">${esc(x.date)} ${esc(x.dayLabel)}${x.weight?" "+x.weight+"kg":""}</option>`).join("");document.getElementById("cmpA").innerHTML=opts;document.getElementById("cmpB").innerHTML=opts;if(state.album.length>1)document.getElementById("cmpB").value=1;renderCompare();document.getElementById("albumGrid").innerHTML=state.album.length?state.album.map(x=>`<div class="album-item"><img src="${esc(x.imageUrl)}"><div class="album-meta"><div>${esc(x.date)}${x.weight?" · "+x.weight+"kg":""}</div><div>${esc(x.dayLabel)}</div></div></div>`).join(""):`<div class="card">未有相片</div>`};
+    function renderCompare(){const a=state.album[document.getElementById("cmpA")?.value],b=state.album[document.getElementById("cmpB")?.value],box=document.getElementById("compareBox");if(!box)return;if(!a||!b){box.innerHTML="要兩張相先可以對比";return}box.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><figure><img src="${esc(a.imageUrl)}" style="width:100%"><figcaption>${esc(a.date)} ${a.weight?a.weight+"kg":""}</figcaption></figure><figure><img src="${esc(b.imageUrl)}" style="width:100%"><figcaption>${esc(b.date)} ${b.weight?b.weight+"kg":""}</figcaption></figure></div><div class="compare-wrap"><img src="${esc(a.imageUrl)}"><div class="compare-top" id="compareTop" style="width:50%"><img src="${esc(b.imageUrl)}"></div></div>`}
+    function setCompare(v){const el=document.getElementById("compareTop");if(el)el.style.width=v+"%"}
+    function downloadResultCard(){
+      const c=document.createElement("canvas");c.width=900;c.height=1200;const x=c.getContext("2d");
+      const d=state.workouts[state.currentDay];
+      const vol=Math.round(state.sessionSets.reduce((a,s)=>a+(s.volume||0),0));
+      const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+      // 背景：深藍紫漸變 + 紅金光暈（跟 app 金／深色主題）
+      const g=x.createLinearGradient(0,0,900,1200);g.addColorStop(0,"#1a1e2c");g.addColorStop(.45,"#090a0f");g.addColorStop(.78,"#2a0f1e");g.addColorStop(1,"#12081f");
+      x.fillStyle=g;x.fillRect(0,0,900,1200);
+      const glow=(cx,cy,r,col)=>{const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,col);rg.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=rg;x.fillRect(cx-r,cy-r,r*2,r*2)};
+      glow(790,90,520,"rgba(234,179,8,.38)");glow(60,1120,560,"rgba(239,68,68,.30)");glow(450,560,620,"rgba(168,85,247,.16)");
+      // 斜紋速度線
+      x.save();x.globalAlpha=.10;x.strokeStyle="#fde047";x.lineWidth=10;
+      for(let i=-6;i<16;i++){x.beginPath();x.moveTo(i*110,1200);x.lineTo(i*110+520,0);x.stroke()}
+      x.restore();
+      // 大水印 emoji（Boss／肌肉主題，低透明度唔阻字）
+      x.save();x.globalAlpha=.13;x.font="430px sans-serif";x.textAlign="right";x.fillText("💪",910,1080);x.globalAlpha=.10;x.font="300px sans-serif";x.fillText("👑",880,330);x.restore();
+      // 金框
+      x.strokeStyle="#eab308";x.lineWidth=6;rr(28,28,844,1144,34);x.stroke();
+      x.strokeStyle="rgba(253,224,71,.35)";x.lineWidth=2;rr(44,44,812,1112,26);x.stroke();
+      // 標題
+      x.textAlign="left";x.fillStyle="#fde047";x.font="900 68px sans-serif";x.shadowColor="rgba(234,179,8,.65)";x.shadowBlur=24;
+      x.fillText("⚔️ 肌戰 PumpBattle",70,132);x.shadowBlur=0;
+      x.fillStyle="#f8fafc";x.font="700 44px sans-serif";x.fillText(`${d.label} — ${d.bossName}`,70,212);
+      x.fillStyle="#94a3b8";x.font="30px sans-serif";
+      x.fillText(new Date().toLocaleDateString("zh-HK")+(state.currentHp===0?"　·　🏆 Boss 討伐成功":"　·　🔥 戰鬥紀錄"),70,262);
+      // 主數據面板
+      x.fillStyle="rgba(19,22,32,.78)";rr(64,300,772,250,26);x.fill();x.strokeStyle="rgba(234,179,8,.55)";x.lineWidth=3;rr(64,300,772,250,26);x.stroke();
+      const stat=(label,val,yy,col)=>{x.fillStyle="#94a3b8";x.font="700 30px sans-serif";x.fillText(label,100,yy);x.fillStyle=col;x.font="900 52px sans-serif";x.textAlign="right";x.fillText(val,800,yy+4);x.textAlign="left"};
+      stat("💥 總傷害",state.totalDamage.toLocaleString()+" DMG",382,"#fde047");
+      stat("🏋️ 訓練量",vol.toLocaleString()+" kg",462,"#38bdf8");
+      stat("⏱️ 時長",formatSec(state.elapsedSec),532,"#10b981");
+      // 組數明細面板
+      x.fillStyle="rgba(19,22,32,.72)";rr(64,582,772,470,26);x.fill();x.strokeStyle="rgba(255,255,255,.16)";x.lineWidth=2;rr(64,582,772,470,26);x.stroke();
+      x.fillStyle="#fde047";x.font="800 34px sans-serif";x.fillText("🧾 戰鬥明細",100,640);
+      x.font="33px sans-serif";
+      const rows=state.sessionSets.slice(0,8);
+      if(!rows.length){x.fillStyle="#cbd5e1";x.fillText("未有組數紀錄",100,710)}
+      rows.forEach((s,i)=>{const yy=700+i*44;x.fillStyle=i%2?"rgba(255,255,255,.05)":"rgba(255,255,255,0)";rr(88,yy-34,724,42,10);x.fill();x.fillStyle="#f8fafc";let nm=String(s.name||"");if(nm.length>18)nm=nm.slice(0,18)+"…";x.fillText(nm,104,yy);x.fillStyle="#fde047";x.font="700 33px sans-serif";x.textAlign="right";x.fillText(`${s.weight}kg × ${s.reps}`,796,yy);x.textAlign="left";x.font="33px sans-serif"});
+      if(state.sessionSets.length>8){x.fillStyle="#94a3b8";x.font="28px sans-serif";x.fillText(`…仲有 ${state.sessionSets.length-8} 組`,100,700+8*44)}
+      // 槓鈴裝飾 + footer
+      x.save();x.translate(450,1096);x.fillStyle="#eab308";x.fillRect(-150,-7,300,14);
+      [-196,-164,164,196].forEach((px,i)=>{x.fillStyle=i%2?"#ef4444":"#334155";rr(px-16,-46,32,92,8);x.fill();x.strokeStyle="#fde047";x.lineWidth=2;rr(px-16,-46,32,92,8);x.stroke()});
+      x.restore();
+      x.fillStyle="#cbd5e1";x.font="700 28px sans-serif";x.textAlign="center";x.fillText("肌佬救世界！ · PumpBattle",450,1152);x.textAlign="left";
+      const a=document.createElement("a");a.download="pumpbattle-result.png";a.href=c.toDataURL("image/png");a.click()
+    }
+    function finishOnboarding(){const lv=document.getElementById("obLevel").value,f=lv==="beginner"?0.5:lv==="advanced"?1.4:1;Object.values(state.workouts).forEach(d=>d.exercises.forEach(e=>e.weight=Math.max(2.5,Math.round(e.weight*f/2.5)*2.5)));const setW=(day,id,v)=>{const e=state.workouts[day].exercises.find(x=>x.id===id);if(e&&v>0)e.weight=Math.min(500,v)};setW("chest","c1",Number(document.getElementById("obBench").value));setW("legs","l1",Number(document.getElementById("obLeg").value));setW("back","b1",Number(document.getElementById("obLat").value));state.profile.level=lv;state.profile.onboarded=true;localStorage.setItem("pb_profile",JSON.stringify(state.profile));document.getElementById("onboardModal").classList.remove("active");resetBattle(state.currentDay)}
+    // last weights + onboarding + global tap ripple
+    Object.values(state.workouts).forEach(d=>d.exercises.forEach(e=>{if(lastWeight(e.name))e.weight=lastWeight(e.name)}));
+    document.addEventListener("pointerdown",e=>{const r=document.createElement("div");r.className="tap-ripple";r.style.left=e.clientX+"px";r.style.top=e.clientY+"px";document.body.appendChild(r);setTimeout(()=>r.remove(),600);if(e.target.closest("button")&&navigator.vibrate)navigator.vibrate(18)},{passive:true});
+    if(!state.profile.onboarded)setTimeout(()=>document.getElementById("onboardModal").classList.add("active"),400);
 
     renderHome();
   </script>
