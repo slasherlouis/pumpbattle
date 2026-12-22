@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b0c10" />
+  <title>肌戰 PumpBattle — 肌佬救世界！</title>
+  <!-- Preload all 5 Boss cards immediately on load -->
+  <link rel="preload" as="image" href="chest.png?v=3" />
+  <link rel="preload" as="image" href="back.png?v=3" />
+  <link rel="preload" as="image" href="legs.png?v=3" />
+  <link rel="preload" as="image" href="shoulders.png?v=3" />
+  <link rel="preload" as="image" href="arms.png?v=3" />
+  <style>
+    :root {
+      --bg-dark: #090a0f;
+      --bg-card: #131620;
+      --bg-card-elevated: #1a1e2c;
+      --gold: #eab308;
+      --gold-light: #fde047;
+      --crimson: #ef4444;
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+      --purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-gold: rgba(234, 179, 8, 0.38);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: rgba(253, 224, 71, 0.35);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #181c2b 0%, var(--bg-dark) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg-dark);
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: rgba(19, 22, 32, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-gold);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      gap: 6px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #fde047, #eab308, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .icon-btn {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-light);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.9);
+    }
+
+    .screen {
+      display: none;
+      padding: 14px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    #screen-battle.active {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 54px);
+      padding: 10px 12px 0 12px;
+      overflow: hidden;
+    }
+
+    .battle-fixed-hud {
+      flex-shrink: 0;
+      z-index: 20;
+      background: var(--bg-dark);
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(234, 179, 8, 0.22);
+    }
+
+    .battle-scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 2px 36px 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-card {
+      background: linear-gradient(145deg, #1d2233 0%, #10131c 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      overflow: hidden;
+      background: #23283b;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+    }
+
+    .avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      color: var(--gold-light);
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .nav-tile {
+      background: linear-gradient(160deg, #1b2030 0%, #121520 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 16px 12px;
+      text-align: left;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .nav-tile:active {
+      transform: scale(0.96);
+    }
+
+    .nav-tile.primary-battle {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #7f1d1d 0%, #3b0d0d 55%, #18131a 100%);
+      border: 1.5px solid #f59e0b;
+      box-shadow: 0 8px 24px rgba(220, 38, 38, 0.28);
+    }
+
+    .nav-tile .tile-icon { font-size: 24px; margin-bottom: 6px; display: block; }
+    .nav-tile .tile-title { font-size: 16px; font-weight: 800; display: block; }
+    .nav-tile .tile-desc { font-size: 11px; color: #cbd5e1; margin-top: 3px; display: block; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-gold { border: 1px solid var(--border-gold); }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+    input, select {
+      background: #0d1018;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      color: var(--text-main);
+      padding: 9px 11px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--gold); }
+
+    /* Tactile Buttons + Mobile-Proof Tap Feedback */
+    .btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: none;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.1s ease, box-shadow 0.12s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:active {
+      transform: scale(0.88) translateY(2px);
+      filter: brightness(1.3);
+    }
+
+    .btn-tap-feedback {
+      animation: mobileTapPulse 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes mobileTapPulse {
+      0% {
+        transform: scale(0.86);
+        box-shadow: 0 0 0 0 rgba(253, 224, 71, 1), 0 0 24px rgba(253, 224, 71, 0.95);
+        filter: brightness(1.45);
+      }
+      45% {
+        transform: scale(1.07);
+        box-shadow: 0 0 0 8px rgba(253, 224, 71, 0.35), 0 0 28px rgba(253, 224, 71, 0.85);
+        filter: brightness(1.25);
+      }
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 14px rgba(253, 224, 71, 0);
+        filter: brightness(1);
+      }
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #facc15 0%, #ca8a04 100%);
+      color: #090a0f;
+      box-shadow: 0 4px 12px rgba(234, 179, 8, 0.35);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border-gold);
+      color: var(--gold-light);
+    }
+
+    .btn-sm {
+      padding: 6px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+      width: auto;
+    }
+
+    .day-tabs {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+    }
+
+    .day-tab {
+      flex: 1;
+      min-width: 58px;
+      padding: 7px 4px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .day-tab.active {
+      background: linear-gradient(180deg, rgba(234,179,8,0.24), rgba(234,179,8,0.06));
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+
+    .boss-arena {
+      background: linear-gradient(180deg, #1e1624 0%, #10131c 100%);
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .boss-arena.overdrive {
+      border-color: #a855f7;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.35);
+    }
+
+    .boss-arena.coop-mode {
+      border-color: #38bdf8;
+    }
+
+    .boss-visual-wrap {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .boss-card-art {
+      width: 84px;
+      height: 112px;
+      border-radius: 10px;
+      border: 2px solid var(--gold);
+      background: #0d0f17;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .boss-card-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .zoom-hint {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      background: rgba(0, 0, 0, 0.72);
+      color: var(--gold-light);
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .boss-card-art.shake {
+      animation: bossHit 0.35s ease;
+    }
+
+    @keyframes bossHit {
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      25% { transform: translateX(-8px) rotate(-2deg); filter: brightness(2.4) sepia(1) hue-rotate(-30deg); }
+      50% { transform: translateX(8px) rotate(2deg); }
+      75% { transform: translateX(-4px); }
+    }
+
+    .hp-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #090b10;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+      margin: 4px 0;
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #dc2626, #f59e0b);
+      transition: width 0.3s ease;
+    }
+
+    .hp-bar-fill.overdrive-fill {
+      background: linear-gradient(90deg, #9333ea, #ec4899);
+    }
+
+    .rage-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: #090b10;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .rage-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #fde047);
+      transition: width 0.25s ease;
+    }
+
+    .dmg-popup {
+      position: absolute;
+      right: 14px;
+      top: 10px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 2px 10px rgba(239, 68, 68, 0.95);
+      pointer-events: none;
+      animation: floatUp 0.9s ease forwards;
+      z-index: 30;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      40% { transform: translateY(-14px) scale(1.18); }
+      100% { opacity: 0; transform: translateY(-34px) scale(1); }
+    }
+
+    .timer-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #141824;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 10px;
+      gap: 6px;
+    }
+
+    .rest-banner {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.16));
+      border: 1px solid var(--emerald);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-top: 6px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rest-banner.active { display: flex; }
+
+    .ex-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 9px;
+    }
+
+    .ex-card.done {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.05);
+    }
+
+    .ex-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .ex-name { font-size: 14px; font-weight: 800; }
+
+    .stepper-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .stepper-box {
+      background: #0d1018;
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 5px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stepper-box button {
+      background: #1e2436;
+      color: var(--text-main);
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .stepper-val { font-size: 12px; font-weight: 800; text-align: center; }
+    .stepper-input { width: 46px; min-width: 0; min-height: 30px; padding: 3px 2px; background: #1e2436; color: var(--text-main); border: 1px dashed rgba(250,204,21,.65); border-radius: 7px; font-size: 13px; font-weight: 900; text-align: center; }
+    .stepper-input:focus { outline: 2px solid var(--gold); border-style: solid; }
+    .stepper-unit { font-size: 11px; font-weight: 800; color: var(--text-muted); }
+    .add-exercise-btn { width: 100%; margin: 2px 0 12px; padding: 13px; border: 2px dashed rgba(250,204,21,.75); border-radius: 12px; background: rgba(250,204,21,.08); color: var(--gold-light); font-size: 15px; font-weight: 900; cursor: pointer; }
+    .add-exercise-btn:active { transform: scale(.98); }
+    .latest-set { border-color: rgba(250,204,21,.85) !important; background: rgba(250,204,21,.10); font-size: 13px !important; font-weight: 800; align-items: center; }
+    .older-sets { max-height: 132px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; }
+    .older-sets-label { font-size: 11px; color: var(--text-muted); margin: 8px 0 2px; }
+
+    .coop-bar {
+      display: none;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid var(--cyan);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .coop-bar.active { display: flex; }
+
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.94);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+
+    .lightbox-overlay.active { display: flex; }
+
+    .lightbox-overlay img {
+      max-width: 94vw;
+      max-height: 80vh;
+      border-radius: 16px;
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 0 40px rgba(234, 179, 8, 0.45);
+    }
+
+    .album-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .album-item { background: var(--bg-card); border: 1px solid var(--border-gold); border-radius: 12px; overflow: hidden; }
+    .album-item img { width: 100%; height: 165px; object-fit: cover; display: block; }
+    .album-meta { padding: 8px; font-size: 11px; color: var(--text-muted); }
+    .album-delete-btn { margin-top: 8px; width: 100%; color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.08); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+
+    .modal-backdrop.active { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: #141824;
+      border: 1.5px solid var(--gold);
+      border-radius: 18px;
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+  button,.nav-tile,.day-tab,.ex-card{touch-action:manipulation;-webkit-tap-highlight-color:rgba(253,224,71,.55)}
+button:active,.nav-tile:active{transform:scale(.90)!important;filter:brightness(1.55)!important;box-shadow:0 0 0 4px rgba(253,224,71,.75),0 0 26px rgba(253,224,71,.9)!important}
+.tap-ripple{position:fixed;width:18px;height:18px;border:3px solid #fde047;border-radius:50%;pointer-events:none;z-index:999;transform:translate(-50%,-50%);animation:ripple .55s ease-out forwards}
+@keyframes ripple{to{width:110px;height:110px;opacity:0}}
+.chip{display:inline-block;padding:2px 7px;border-radius:999px;background:#1e293b;font-size:10px;color:#bae6fd;margin:2px}
+.set-row{display:flex;justify-content:space-between;gap:6px;padding:7px;border:1px solid #334155;border-radius:9px;margin:5px 0;font-size:12px}
+.compare-wrap{position:relative;overflow:hidden;border-radius:12px;background:#000}.compare-wrap img{width:100%;display:block}.compare-top{position:absolute;inset:0;overflow:hidden}.compare-top img{width:100%;height:100%;object-fit:cover}
+
+.daily-quest-card{margin-bottom:12px}.quest-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}.quest-row:last-child{border-bottom:0}.quest-done{color:#6ee7b7}.quest-reward{color:var(--gold-light);font-size:11px;white-space:nowrap}.quest-input{display:flex;gap:6px;align-items:center}.quest-input input{width:82px}.nutrition-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.nutrition-stat{background:#0d1018;border:1px solid rgba(234,179,8,.35);border-radius:10px;padding:9px}.nutrition-stat b{display:block;font-size:18px;color:var(--gold-light)}.nutrition-note{font-size:11px;color:var(--text-muted);line-height:1.55}
+</style>
+</head>
+<body>
+  <!-- Royalty-free real workout audio file slot (upload bgm.mp3 to repo root) -->
+  <audio id="gymBgmAudio" src="bgm.mp3" loop preload="auto"></audio>
+
+  <!-- Preload all 5 Boss cards immediately on load -->
+  <div style="display:none;" aria-hidden="true">
+    <img src="chest.png?v=3" alt="" />
+    <img src="back.png?v=3" alt="" />
+    <img src="legs.png?v=3" alt="" />
+    <img src="shoulders.png?v=3" alt="" />
+    <img src="arms.png?v=3" alt="" />
+  </div>
+
+  <!-- Fullscreen Boss Card Lightbox -->
+  <div class="lightbox-overlay" id="bossLightbox" onclick="closeBossLightbox()">
+    <img id="lightboxImg" src="" alt="Boss Card Fullscreen" />
+    <div style="color:var(--gold-light); font-weight:800; font-size:15px; margin-top:12px;" id="lightboxCaption"></div>
+    <div style="color:var(--text-muted); font-size:12px; margin-top:4px;">點擊畫面任何位置縮返細圖</div>
+  </div>
+
+  <div class="app-shell">
+    <div class="topbar">
+      <div>
+        <div class="brand-title">⚔️ 肌戰 PumpBattle</div>
+        <div class="brand-sub">肌佬救世界！</div>
+      </div>
+      <div style="display:flex; gap:4px; align-items:center;">
+        <button class="icon-btn" id="bgmToggleBtn" onclick="toggleBgm()">🎵 BGM關</button>
+        <button class="icon-btn" id="soundToggleBtn" onclick="toggleSound()">🔊 音效開</button>
+        <button class="icon-btn" id="homeNavBtn" style="display:none;" onclick="goScreen('home')">🏠 主頁</button>
+      </div>
+    </div>
+
+    <div id="screen-home" class="screen active">
+      <div class="hero-card">
+        <div class="avatar-ring" id="homeAvatarBox">💪</div>
+        <div style="flex:1;">
+          <div style="font-size:17px; font-weight:900;" id="homeUserName">肌佬勇者</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" id="homeUserMeta">男 · 175cm · 72kg</div>
+          <div class="hero-stats">
+            <span class="pill" id="homeBmiPill">BMI: 23.5</span>
+            <span class="pill" id="homeBfPill">體脂: 16%</span>
+            <span class="pill" id="homeWinsPill">戰績場數: 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <button class="nav-tile primary-battle" onclick="goScreen('battle')">
+          <span class="tile-icon">⚔️</span>
+          <span class="tile-title">開始戰鬥（單人／雙人合作討伐）</span>
+          <span class="tile-desc">固定上方戰況 HUD · 點擊卡牌全螢幕 · 破甲必殺 · 方案 A 超頻</span>
+        </button>
+
+        <button class="nav-tile" onclick="goScreen('quests')">
+          <span class="tile-icon">📋</span>
+          <span class="tile-title">每日任務</span>
+          <span class="tile-desc">今日任務、蛋白同熱量目標，香港時間午夜重置</span>
+        </button>
+
+        <button class="nav-tile" onclick="goScreen('profile')">
+          <span class="tile-icon">🪪</span>
+          <span class="tile-title">個人資料</span>
+          <span class="tile-desc">身高體重計 BMI、體脂率與體態頭像</span>
+        </button>
+
+        <button class="nav-tile" onclick="goScreen('leaderboard')">
+          <span class="tile-icon">🏆</span>
+          <span class="tile-title">好友排行榜</span>
+          <span class="tile-desc">加入戰友對戰碼，比較輸出戰績</span>
+        </button>
+
+        <button class="nav-tile" onclick="goScreen('history')">
+          <span class="tile-icon">📜</span>
+          <span class="tile-title">歷史戰績</span>
+          <span class="tile-desc">追溯每次課表、傷害與戰鬥時長</span>
+        </button>
+
+        <button class="nav-tile" onclick="goScreen('album')">
+          <span class="tile-icon">📸</span>
+          <span class="tile-title">體態相簿</span>
+          <span class="tile-desc">按日期翻看操練後體態進化照片</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="screen-quests" class="screen">
+      <div class="section-title">📋 每日任務</div>
+      <div id="dailyQuestBox"></div><div id="nutritionHomeBox"></div>
+    </div>
+
+    <div id="screen-profile" class="screen">
+      <div class="card card-gold">
+        <h3 class="section-title">🪪 肌佬個人檔案</h3>
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
+          <div class="avatar-ring" style="width:76px; height:76px;" id="profileAvatarPreview">💪</div>
+          <div>
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              📷 更換／拍攝體態頭像
+              <input type="file" accept="image/*" capture="user" style="display:none;" onchange="handleProfileAvatarUpload(event)" />
+            </label>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:5px;">🔒 相片只存喺你部手機瀏覽器 localStorage，唔會上傳伺服器，其他人睇唔到；清除瀏覽器資料會刪除。</div>
+<label style="display:flex;gap:6px;align-items:center;margin-top:7px"><input type="checkbox" id="autoAvatarChk"> 結算相自動做頭像（預設關）</label>
+<label>訓練級別</label><select id="profLevel"><option value="beginner">新手</option><option value="intermediate">中級</option><option value="advanced">進階</option></select>
+<label>重量單位</label><select id="profUnit"><option value="kg">kg</option><option value="lbs">lbs</option></select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>勇者名稱</label>
+            <input type="text" id="profName" placeholder="輸入名稱" oninput="recalcProfilePreview()" />
+          </div>
+          <div class="form-group">
+            <label>性別</label>
+            <select id="profGender" onchange="recalcProfilePreview()">
+              <option value="男">男</option>
+              <option value="女">女</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>身高 (cm)</label>
+            <input type="number" id="profHeight" min="100" max="250" step="0.5" oninput="recalcProfilePreview()" />
+          </div>
+          <div class="form-group">
+            <label>體重 (kg)</label>
+            <input type="number" id="profWeight" min="30" max="250" step="0.1" oninput="recalcProfilePreview()" />
+          </div>
+          <div class="form-group">
+            <label>自動運算 BMI</label>
+            <input type="text" id="profBmiDisplay" readonly style="background:#161b29; color:var(--gold-light); font-weight:800;" />
+          </div>
+          <div class="form-group">
+            <label>體脂率 (%)（自由輸入）</label>
+            <input type="number" id="profBodyFat" min="3" max="60" step="0.1" placeholder="例如 15.5" />
+          </div>
+        </div>
+
+        
+        <h3 class="section-title" style="margin-top:14px;">🔥 熱量／新陳代謝（第一階段）</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>年齡（歲）</label><input type="number" id="profAge" min="13" max="100" step="1" placeholder="例如 35" oninput="recalcProfilePreview()" /></div>
+          <div class="form-group"><label>日常活動量（唔計刻意操練）</label><select id="profActivity" onchange="recalcProfilePreview()"><option value="">未揀</option><option value="1.2">久坐（大部分時間坐）</option><option value="1.375">輕度（日常步行較多／輕工作）</option><option value="1.55">中度（體力工作／全日活動多）</option><option value="1.725">高度（重體力工作）</option></select></div>
+          <div class="form-group"><label>目標</label><select id="profGoal" onchange="recalcProfilePreview()"><option value="">未揀</option><option value="cut">減脂</option><option value="maintain">維持</option><option value="bulk">增肌</option></select></div>
+        </div>
+        <div id="nutritionProfileBox"></div>
+        <button class="btn btn-gold" style="margin-top:8px;" onclick="saveProfile()">💾 儲存個人資料</button>
+        <div class="nutrition-note" style="margin-top:10px;">⚠️ 卡路里、蛋白質同消耗數字只係估算，唔係醫療或營養專業意見。如有疾病、食藥、懷孕或飲食相關問題，請先諮詢醫生／註冊營養師。訓練要量力而為，痛就停，唔好為打 Boss 硬推超出能力嘅重量。</div>
+      </div>
+      <div class="card">
+        <h3 class="section-title">💾 資料備份／還原</h3>
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.6;">紀錄同體態相只存喺呢部手機。定期匯出備份檔，換手機或者清除資料後可以匯入還原。備份檔包含你嘅體態相，請自己保管好，唔好亂傳俾人。匯入會覆蓋而家嘅紀錄。</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button class="btn btn-gold btn-sm" style="flex:1;" onclick="exportBackup()">⬇️ 匯出備份</button>
+          <label class="btn btn-outline btn-sm" style="flex:1;text-align:center;cursor:pointer;">⬆️ 匯入還原
+            <input type="file" accept="application/json,.json" style="display:none;" onchange="handleBackupImport(event)" />
+          </label>
+        </div>
+        <div id="backupStatus" style="font-size:12px;margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <div id="screen-battle" class="screen">
+      <div class="battle-fixed-hud">
+        <div class="day-tabs" id="dayTabs"></div>
+
+        <div class="boss-arena" id="bossArena">
+          <div id="dmgPopupLayer"></div>
+          <div class="boss-visual-wrap">
+            <div class="boss-card-art" id="bossCardArt" onclick="openBossLightbox()"></div>
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:4px;">
+                <span style="font-size:11px; color:var(--gold); font-weight:800;" id="bossStageTag">PHASE 1 · 部位主宰</span>
+                <div style="text-align:right;">
+                  <div style="font-size:10px; color:var(--text-muted);" id="bossHpLockNote">開戰前改重量自動調校HP</div>
+                  <div style="font-size:10px; color:var(--gold-light); font-weight:700;">(HP＝課表總訓練量，做晒就打得死)</div>
+                </div>
+              </div>
+              <div style="font-size:16px; font-weight:900; margin-top:1px;" id="bossNameDisplay">巨胸鋼鐵巨獸</div>
+
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; margin-top:4px;">
+                <span>HP</span>
+                <span id="bossHpText">9,888 / 9,888</span>
+              </div>
+              <div class="hp-bar-bg">
+                <div class="hp-bar-fill" id="bossHpFill" style="width:100%;"></div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--cyan);">
+                <span>⚡ 破甲怒氣（滿 100% 觸發破甲重擊 +5%）</span>
+                <span id="ragePctText">0%</span>
+              </div>
+              <div class="rage-bar-bg">
+                <div class="rage-bar-fill" id="rageBarFill" style="width:0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="overdriveBanner" style="display:none; margin-top:8px; padding:8px; border-radius:10px; background:rgba(168,85,247,0.2); border:1px solid #c084fc;">
+            <div style="font-size:12px; font-weight:800; color:#f3e8ff;">💀 主 Boss 已被擊倒！仲有體力想繼續操？</div>
+            <button class="btn btn-gold btn-sm" style="margin-top:5px;" onclick="activateOverdrive()">🔥 喚醒【方案 A：超頻二階段】繼續打！</button>
+          </div>
+        </div>
+
+        <div class="timer-strip">
+          <div>
+            <div style="font-size:10px; color:var(--text-muted);">⏱️ 戰鬥時長</div>
+            <div style="font-size:16px; font-weight:900; font-variant-numeric:tabular-nums;" id="battleTimerText">00:00</div>
+          </div>
+          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+            <button class="btn btn-outline btn-sm" id="coopToggleBtn" onclick="toggleCoopMode()">👤 單人模式</button>
+            <label style="font-size:10px; display:flex; align-items:center; gap:2px; cursor:pointer;">
+              <input type="checkbox" id="bypassCooldownChk" /> 免冷卻
+            </label>
+            <button class="btn btn-emerald btn-sm" id="startBattleBtn" onclick="startBattle()">⚔️ 開戰</button>
+            <button class="btn btn-outline btn-sm" onclick="undoLastSet()">↩️ 撤銷上一組</button><button class="btn btn-outline btn-sm" onclick="abandonBattle()">🗑️ 放棄今課</button><button class="btn btn-outline btn-sm" onclick="newBattle()">🆕 開新一課</button><button class="btn btn-crimson btn-sm" onclick="askConfirmFinish()">🏁 結束結算</button>
+          </div>
+        </div>
+
+        <div class="coop-bar" id="coopBar">
+          <div style="font-size:11px; color:#bae6fd;">
+            🤝 <strong>雙人合作（2倍HP）</strong>｜P1: <span id="p1DmgText">0</span> · P2: <span id="p2DmgText">0</span>
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-sm" id="p1TurnBtn" onclick="setActiveCoopPlayer(1)">P1 出手</button>
+            <button class="btn btn-sm" id="p2TurnBtn" onclick="setActiveCoopPlayer(2)">P2 出手</button>
+          </div>
+        </div>
+
+        <div class="rest-banner" id="restBanner">
+          <div>
+            <div style="font-size:10px; color:#a7f3d0; font-weight:700;">⏳ 組間休息恢復中 <select id="restSelect" onchange="setRestSeconds(this.value)"><option>60</option><option selected>90</option><option>120</option><option>150</option><option>180</option></select> 秒</div>
+            <div style="font-size:17px; font-weight:900; color:#fff;" id="restTimerText">01:30</div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-outline btn-sm" onclick="resetRestTimer()">重設</button>
+            <button class="btn btn-emerald btn-sm" onclick="skipRestTimer()">⏩ 跳過</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="battle-scroll-area">
+        <div class="section-title">
+          <span>🏋️ 今日課表 (可隨時改動作/調重量)</span>
+          <span style="font-size:11px; color:var(--text-muted);" id="totalDmgBadge">累計輸出: 0</span>
+        </div>
+        <div class="card" id="bossRulesCard" style="padding:10px"><b>👑 Boss 規則：</b>HP＝今日課表全部組數嘅總訓練量（重量×次數×組數）。照課表做晒，Boss 就會啱啱好被打死，唔使驚做漏；補刀／超頻係額外加操。開戰後 HP 鎖定。</div><div id="exerciseList"></div><div class="card"><h3 class="section-title">🧾 今課已完成組數（可撤銷／編輯／刪除）</h3><div id="sessionSetList">未有組數</div></div>
+
+        <div class="card card-gold" style="margin-top:12px;">
+          <h3 class="section-title">⚡ 自選補刀／加操連擊（不限部位）</h3>
+          <div class="form-group">
+            <label>選擇預設項目 或 自訂動作名稱</label>
+            <select id="finisherPresetSelect" onchange="onFinisherSelectChange()">
+              <optgroup label="🏋️ 重量補刀（入重量×次數）">
+              <option value="繩索三頭下壓">三頭｜繩索三頭下壓</option>
+              <option value="仰臥槓鈴臂屈伸">三頭｜仰臥槓鈴臂屈伸</option>
+              <option value="啞鈴二頭彎舉">二頭｜啞鈴二頭彎舉</option>
+              <option value="啞鈴錘式彎舉">二頭｜啞鈴錘式彎舉</option>
+              <option value="雙槓撐體 (Dips)">胸/三頭｜雙槓撐體 (Dips)</option>
+              <option value="啞鈴側平舉">肩膊｜啞鈴側平舉</option>
+              <option value="懸垂舉腿">核心｜懸垂舉腿</option>
+              <option value="掌上壓">徒手｜掌上壓（用體重計）</option><option value="引體上升">徒手｜引體上升（用體重計）</option><option value="CUSTOM">✍️ 自訂輸入任何動作名稱...</option>
+              </optgroup>
+              <optgroup label="🏃 有氧補刀（入分鐘）">
+              <option value="CARDIO|7.0|跑步機斜路">有氧｜跑步機斜路 MET 7.0</option>
+              <option value="CARDIO|4.8|跑步機平路快行">有氧｜跑步機平路快行 MET 4.8</option>
+              <option value="CARDIO|8.5|跑步機跑步">有氧｜跑步機跑步 MET 8.5</option>
+              <option value="CARDIO|6.8|單車">有氧｜單車 MET 6.8</option>
+              <option value="CARDIO|5.0|橢圓機">有氧｜橢圓機 MET 5.0</option>
+              <option value="CARDIO|7.0|划船機">有氧｜划船機 MET 7.0</option>
+              <option value="CARDIO|9.3|樓梯機">有氧｜樓梯機 MET 9.3</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="form-group" id="customFinisherNameWrap" style="display:none;">
+            <label>輸入自訂動作名稱</label>
+            <input type="text" id="customFinisherName" placeholder="例如：器械飛鳥 / 掌上壓 / 農夫走路" />
+          </div>
+          <div class="form-grid" id="finisherWeightGrid">
+            <div class="form-group">
+              <label>重量 (kg)</label>
+              <input type="number" id="finisherWeight" value="25" min="1" max="500" step="0.5" />
+            </div>
+            <div class="form-group">
+              <label>次數 (下)</label>
+              <input type="number" id="finisherReps" value="12" min="1" max="100" />
+            </div>
+          </div>
+          <div class="form-group" id="finisherCardioWrap" style="display:none;">
+            <label>分鐘（上限180）</label>
+            <input type="number" id="finisherMinutes" value="20" min="1" max="180" />
+            <div style="font-size:11px;color:var(--text-muted);margin-top:3px">攻擊力＝有效分鐘×MET×32；45分鐘後遞減（46–75分鐘80%、75分鐘後60%）。手動紀錄 ⚠️未驗證。</div>
+          </div>
+          <button class="btn btn-gold" id="finisherAttackBtn" onclick="executeFinisherAttack(this)">🔥 打出補刀連擊（+10% 追擊加成）</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-leaderboard" class="screen">
+      <div class="card card-gold">
+        <h3 class="section-title">🏆 肌友戰力排行榜</h3>
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+          複製你嘅「戰友對戰碼」發畀朋友，或者貼上朋友嘅對戰碼加入排行榜一齊鬥操！
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button class="btn btn-outline btn-sm" style="flex:1;" onclick="copyMyFriendCode()">📋 複製我嘅戰友碼</button>
+          <button class="btn btn-gold btn-sm" style="flex:1;" onclick="importFriendCode()">➕ 貼上朋友戰友碼</button>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px"><select id="lbGender" onchange="renderLeaderboard()"><option value="all">全部性別</option><option>男</option><option>女</option></select><select id="lbDay" onchange="renderLeaderboard()"><option value="all">全部部位</option><option value="chest">胸</option><option value="back">背</option><option value="legs">腳</option><option value="shoulders">肩</option><option value="arms">手臂</option><option value="cardio">有氧</option></select></div><div style="font-size:11px;color:var(--text-muted)">排名用相對分數＝累計傷害÷體重，唔同體重都公平啲；級別按相對分數分。呢度只顯示你自己同你用戰友碼加入嘅朋友，冇全服排名。</div><div id="leaderboardList"></div>
+      </div>
+    </div>
+
+    <div id="screen-history" class="screen">
+      <div class="section-title">
+        <span>📜 歷史戰績紀錄</span>
+        <button class="btn btn-outline btn-sm" onclick="clearHistory()">清除紀錄</button>
+      </div>
+      <div id="historyExtras"></div><div id="historyList"></div>
+    </div>
+
+    <div id="screen-album" class="screen">
+      <div class="section-title">
+        <span>📸 體態相簿（日期追溯）</span>
+        <label class="btn btn-gold btn-sm" style="cursor:pointer;">
+          ➕ 新增體態照
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleManualAlbumUpload(event)" />
+        </label>
+      </div>
+      <div class="card"><div style="font-size:12px">🔒 相片只存本機瀏覽器，唔上傳、其他人睇唔到。</div><h3 class="section-title">🔀 兩張相並排／滑動對比</h3><div style="display:flex;gap:6px"><select id="cmpA" onchange="renderCompare()"></select><select id="cmpB" onchange="renderCompare()"></select></div><div id="compareBox" style="margin-top:8px"></div><input type="range" min="0" max="100" value="50" style="width:100%" oninput="setCompare(this.value)"></div><div class="album-grid" id="albumGrid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirmFinishModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px 0; color:var(--gold-light); font-size:18px;">⚠️ 確定完結今次戰鬥？</h3>
+      <p style="font-size:13px; color:var(--text-muted); line-height:1.6; margin:0 0 14px 0;">
+        完結後將停止計時並進入戰鬥結算報告。如果你仲有組數或補刀未做完，可以撳「繼續操練」返去戰鬥畫面。
+      </p>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-outline" onclick="closeConfirmFinish()">🔙 繼續操練</button>
+        <button class="btn btn-crimson" onclick="proceedToFinishSummary()">🏁 確定完結戰鬥</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="finishModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 8px 0; color:var(--gold-light); font-size:19px;">🏆 戰鬥結算報告</h3>
+      <div id="summaryStatsBox" style="background:#0d1018; border-radius:12px; padding:12px; font-size:13px; line-height:1.7; margin-bottom:12px;"></div>
+
+      <div class="card" style="padding:12px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:800; margin-bottom:6px;">📸 操練後體態留念（自由選擇）</div>
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">相片只存你部手機瀏覽器，唔會上傳，其他人睇唔到。除非你開咗「自動做頭像」，否則唔會換頭像。</div>
+        <label class="btn btn-outline btn-sm" style="cursor:pointer; width:100%;">
+          📷 開啟相機拍攝／上載體態照
+          <input type="file" accept="image/*" capture="user" style="display:none;" onchange="handlePostWorkoutPhoto(event)" />
+        </label>
+        <div id="postPhotoStatus" style="font-size:12px; color:var(--emerald); margin-top:6px;"></div>
+      </div>
+
+      <label>今日體重 kg（自由選擇，可唔填）</label><input type="number" id="finishWeight" min="30" max="250" step="0.1" placeholder="例如 72.5"><button class="btn btn-emerald" id="shareResultBtn" style="margin:8px 0" onclick="shareBattleResult()">📤 下載及分享戰績卡</button><div id="shareStatus" style="font-size:12px;color:var(--text-muted);margin:0 0 8px"></div>
+      <button class="btn btn-gold" onclick="confirmSaveAndCloseFinish()">✅ 儲存戰績並返回主頁</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="onboardModal"><div class="modal-box"><h3>👋 第一次嚟肌戰？</h3><p style="font-size:13px;color:var(--text-muted)">揀級別，再填平時訓練重量（可留空），我哋幫你調課表，唔使一嚟就臥推70kg。</p><label>級別</label><select id="obLevel"><option value="beginner">新手</option><option value="intermediate">中級</option><option value="advanced">進階</option></select><label>平時臥推 kg</label><input id="obBench" type="number" min="0" max="300"><label>平時腿推 kg</label><input id="obLeg" type="number" min="0" max="500"><label>平時高位下拉 kg</label><input id="obLat" type="number" min="0" max="300"><button class="btn btn-gold" onclick="finishOnboarding()">開始打怪</button></div></div>
+<div class="modal-backdrop" id="pickerModal"><div class="modal-box"><h3>🏋️ 揀動作</h3><input id="pickerSearch" placeholder="搜尋動作" oninput="renderPicker()" style="width:100%"><div id="pickerList" style="max-height:45vh;overflow:auto;margin:8px 0"></div><label>搵唔到？自行輸入</label><input id="pickerCustom" placeholder="自訂動作名稱" style="width:100%"><button class="btn btn-gold" onclick="applyCustomExercise()">用自訂動作</button><button class="btn btn-outline" onclick="closePicker()">取消</button></div></div>
+<script>
+    const DEFAULT_WORKOUTS = {
+      chest: {
+        label: "胸肌日",
+        bossName: "巨胸鋼鐵巨獸",
+        cardImg: "chest.png?v=3",
+        emoji: "🛡️",
+        exercises: [
+          { id: "c1", name: "槓鈴臥推", weight: 70, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "c2", name: "下胸推機", weight: 60, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "c3", name: "蝴蝶機夾胸", weight: 60, reps: 10, sets: 4, completed: 0, isDualCable: true },
+          { id: "c4", name: "平胸推機", weight: 50, reps: 10, sets: 4, completed: 0, isDualCable: false }
+        ]
+      },
+      back: {
+        label: "背肌日",
+        bossName: "鬼背魔翼巨妖",
+        cardImg: "back.png?v=3",
+        emoji: "🦇",
+        exercises: [
+          { id: "b1", name: "高位下拉", weight: 50, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "b2", name: "分動式坐姿划船訓練機", weight: 60, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "b3", name: "T槓划船", weight: 20, reps: 10, sets: 4, completed: 0, isDualCable: false }
+        ]
+      },
+      legs: {
+        label: "練腳日",
+        bossName: "象腿泰坦巨人",
+        cardImg: "legs.png?v=3",
+        emoji: "⚡",
+        exercises: [
+          { id: "l1", name: "腿推機", weight: 160, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "l2", name: "腿伸機", weight: 50, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "l3", name: "腿彎舉機", weight: 40, reps: 10, sets: 4, completed: 0, isDualCable: false }
+        ]
+      },
+      shoulders: {
+        label: "肩膊日",
+        bossName: "南瓜雙肩魔神",
+        cardImg: "shoulders.png?v=3",
+        emoji: "🎃",
+        exercises: [
+          { id: "s1", name: "坐姿啞鈴推肩", weight: 20, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "s2", name: "啞鈴側平舉", weight: 10, reps: 12, sets: 4, completed: 0, isDualCable: false },
+          { id: "s3", name: "反向蝴蝶機後束", weight: 35, reps: 12, sets: 4, completed: 0, isDualCable: false }
+        ]
+      },
+      arms: {
+        label: "手臂日",
+        bossName: "麒麟臂獨眼魔神",
+        cardImg: "arms.png?v=3",
+        emoji: "🦾",
+        exercises: [
+          { id: "a1", name: "繩索三頭下壓", weight: 30, reps: 12, sets: 4, completed: 0, isDualCable: false },
+          { id: "a2", name: "啞鈴二頭彎舉", weight: 15, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "a3", name: "仰臥槓鈴臂屈伸", weight: 25, reps: 10, sets: 4, completed: 0, isDualCable: false },
+          { id: "a4", name: "啞鈴錘式彎舉", weight: 15, reps: 10, sets: 4, completed: 0, isDualCable: false }
+        ]
+      }
+    };
+
+    function safeParse(k,f){try{const v=JSON.parse(localStorage.getItem(k));return v==null?f:v}catch(e){return f}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const CAPS={weight:300,legWeight:500,singleWeight:100,reps:100,minutes:180};
+// ===== Store v1 P0: safe storage + photo compression =====
+function safeSetItem(key,value){try{localStorage.setItem(key,value);return true}catch(e){return false}}
+function compressImageFile(file,maxDim,quality){
+  maxDim=maxDim||1280;quality=quality||0.82;
+  return new Promise((resolve,reject)=>{
+    if(!file||!/^image\//.test(file.type||"")){reject(new Error("not-image"));return}
+    const draw=(src,w,h,cleanup)=>{
+      try{
+        const scale=Math.min(1,maxDim/Math.max(w,h));
+        const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
+        const c=document.createElement("canvas");c.width=cw;c.height=ch;
+        c.getContext("2d").drawImage(src,0,0,cw,ch);
+        if(cleanup)cleanup();
+        resolve(c.toDataURL("image/jpeg",quality));
+      }catch(e){if(cleanup)cleanup();reject(e)}
+    };
+    if(window.createImageBitmap){
+      createImageBitmap(file,{imageOrientation:"from-image"}).then(bmp=>draw(bmp,bmp.width,bmp.height,()=>bmp.close&&bmp.close()))
+      .catch(()=>{ // fall through to <img> route
+        const url=URL.createObjectURL(file);const img=new Image();
+        img.onload=()=>draw(img,img.naturalWidth,img.naturalHeight,()=>URL.revokeObjectURL(url));
+        img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("decode-failed"))};
+        img.src=url;
+      });
+    }else{
+      const url=URL.createObjectURL(file);const img=new Image();
+      img.onload=()=>draw(img,img.naturalWidth,img.naturalHeight,()=>URL.revokeObjectURL(url));
+      img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("decode-failed"))};
+      img.src=url;
+    }
+  });
+}
+const STORAGE_FULL_MSG="⚠️ 儲存空間不足，相片未能保存。請先匯出備份，再刪除部分舊體態相，然後重新影過。";
+function validateSet(name,weight,reps){weight=Number(weight);reps=Number(reps);const cap=/腿推|深蹲|硬拉/.test(name)?CAPS.legWeight:(/啞鈴|單邊/.test(name)?CAPS.singleWeight:CAPS.weight);if(!isFinite(weight)||!isFinite(reps)||weight<=0||reps<=0)return{ok:false,msg:"重量／次數要大過0"};if(weight>cap)return{ok:false,msg:`⚠️ ${name} 重量上限 ${cap}kg，${weight}kg 已拒絕，唔會計分`};if(reps>CAPS.reps)return{ok:false,msg:`⚠️ 每組次數上限 ${CAPS.reps} 下，已拒絕`};return{ok:true,weight,reps,verified:weight<=cap*0.9}}
+function cardioDamage(minutes,met){minutes=Math.min(Math.max(Number(minutes)||0,0),CAPS.minutes);const eff=Math.min(minutes,45)+Math.max(0,Math.min(minutes,75)-45)*0.8+Math.max(0,minutes-75)*0.6;return{minutes,effective:Math.round(eff*10)/10,damage:Math.round(eff*met*32),rounds:Math.ceil(minutes/5)}}
+let state = {
+      profile: safeParse("pb_profile",null) || {
+        name: "肌佬勇者",
+        gender: "男",
+        height: 175,
+        weight: 72,
+        bodyFat: 16,
+        avatar: ""
+      },
+      history: safeParse("pb_history",null) || [],
+      album: safeParse("pb_album",null) || [],
+      friends: (safeParse("pb_friends",null) || []).filter(f => f && !f.demo),
+      soundOn: true,
+      bgmOn: false,
+      currentDay: "chest",
+      workouts: JSON.parse(JSON.stringify(DEFAULT_WORKOUTS)),
+      battleStarted: false,
+      lockedMaxHp: null,
+      currentHp: 9888,
+      overdrivePhase: false,
+      overdriveRound: 0,
+      phaseDamage: 0,
+      phaseDamageBaseline: 0,
+      rage: 0,
+      totalDamage: 0,
+      coopMode: false,
+      coopActivePlayer: 1,
+      p1Damage: 0,
+      p2Damage: 0,
+      elapsedSec: 0,
+      battleStartedAt: null,
+      battleInterval: null,
+      restSec: 0,
+      restEndsAt: null,
+      restLastBeepSec: null,
+      restInterval: null,
+      lastAttackTime: 0,
+      sessionLogs: [],
+      pendingPostPhoto: "", sessionSets:[], sessionSaved:false, sessionId:Date.now(), restSeconds:90, pickerExId:null, lbScope:"friends"
+    };
+
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSfx(type) {
+      if (!state.soundOn) return;
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+
+        if (type === "click") {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.065);
+          osc.start(now); osc.stop(now + 0.07);
+        } else if (type === "hit") {
+          const sub = ctx.createOscillator();
+          const subGain = ctx.createGain();
+          sub.connect(subGain); subGain.connect(ctx.destination);
+          sub.type = "sine";
+          sub.frequency.setValueAtTime(190, now);
+          sub.frequency.exponentialRampToValueAtTime(36, now + 0.28);
+          subGain.gain.setValueAtTime(0.85, now);
+          subGain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+          sub.start(now); sub.stop(now + 0.31);
+
+          const clang = ctx.createOscillator();
+          const clangGain = ctx.createGain();
+          clang.connect(clangGain); clangGain.connect(ctx.destination);
+          clang.type = "sawtooth";
+          clang.frequency.setValueAtTime(420, now);
+          clang.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+          clangGain.gain.setValueAtTime(0.45, now);
+          clangGain.gain.exponentialRampToValueAtTime(0.01, now + 0.17);
+          clang.start(now); clang.stop(now + 0.18);
+        } else if (type === "crit") {
+          [220, 330, 554.37, 880].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = idx === 0 ? "sawtooth" : "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.03);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.35);
+            gain.gain.setValueAtTime(0.35, now + idx * 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.42);
+            osc.start(now + idx * 0.03);
+            osc.stop(now + 0.44);
+          });
+        } else if (type === "bell") {
+          [880, 1174.66, 1567.98].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+            gain.gain.setValueAtTime(0.45, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.11 + 0.55);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.58);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      document.getElementById("soundToggleBtn").textContent = state.soundOn ? "🔊 音效開" : "🔇 靜音";
+      if (state.soundOn) playSfx("click");
+    }
+
+    // Play royalty-free MP3 file (bgm.mp3) if present in repo
+    function toggleBgm() {
+      state.bgmOn = !state.bgmOn;
+      const btn = document.getElementById("bgmToggleBtn");
+      const audioEl = document.getElementById("gymBgmAudio");
+
+      if (state.bgmOn) {
+        btn.textContent = "🎵 BGM開";
+        btn.style.borderColor = "#10b981";
+        audioEl.volume = 0.7;
+        audioEl.play().catch(() => {
+          alert("🎵 尚未偵測到 bgm.mp3 音樂檔！請去 Mixkit 或 Pixabay 下載免版稅運動音樂改名為 bgm.mp3 上載到 GitHub 即可播放真音樂。");
+          state.bgmOn = false;
+          btn.textContent = "🎵 BGM關";
+          btn.style.borderColor = "var(--border-gold)";
+        });
+      } else {
+        audioEl.pause();
+        btn.textContent = "🎵 BGM關";
+        btn.style.borderColor = "var(--border-gold)";
+      }
+    }
+
+    // Strong visual + haptic tap feedback for mobile & desktop
+    function triggerButtonFeedback(btnEl) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch (e) {}
+      }
+      if (!btnEl) return;
+      btnEl.classList.remove("btn-tap-feedback");
+      void btnEl.offsetWidth;
+      btnEl.classList.add("btn-tap-feedback");
+      setTimeout(() => {
+        if (btnEl) btnEl.classList.remove("btn-tap-feedback");
+      }, 450);
+    }
+
+    function goScreen(name) {
+      playSfx("click");
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById("screen-" + name).classList.add("active");
+      document.getElementById("homeNavBtn").style.display = name === "home" ? "none" : "inline-block";
+      if (name === "home") renderHome();
+      if (name === "profile") renderProfileForm();
+      if (name === "battle") renderBattle();
+      if (name === "leaderboard") renderLeaderboard();
+      if (name === "history") renderHistory();
+      if (name === "album") renderAlbum();
+      if (name === "quests") renderDailyQuests();
+    }
+
+    function openBossLightbox() {
+      playSfx("click");
+      const day = state.workouts[state.currentDay];
+      document.getElementById("lightboxImg").src = day.cardImg;
+      document.getElementById("lightboxCaption").textContent = `${day.label} — ${day.bossName}`;
+      document.getElementById("bossLightbox").classList.add("active");
+    }
+
+    function closeBossLightbox() {
+      playSfx("click");
+      document.getElementById("bossLightbox").classList.remove("active");
+    }
+
+    function calcBmi(h, w) {
+      if (!h || !w || h <= 0) return "--";
+      return (w / Math.pow(h / 100, 2)).toFixed(1);
+    }
+
+    function renderHome() {
+      const p = state.profile;
+      document.getElementById("homeUserName").textContent = p.name || "肌佬勇者";
+      document.getElementById("homeUserMeta").textContent = `${p.gender} · ${p.height}cm · ${p.weight}kg`;
+      document.getElementById("homeBmiPill").textContent = `BMI: ${calcBmi(p.height, p.weight)}`;
+      document.getElementById("homeBfPill").textContent = `體脂: ${p.bodyFat ? p.bodyFat + "%" : "未填"}`;
+      document.getElementById("homeWinsPill").textContent = `戰績場數: ${state.history.length}`;
+      const avatarBox = document.getElementById("homeAvatarBox");
+      avatarBox.innerHTML = p.avatar ? `<img src="${p.avatar}" alt="avatar" />` : "💪";
+    }
+
+    function renderProfileForm() {
+      const p = state.profile;
+      document.getElementById("profName").value = p.name;
+      document.getElementById("profGender").value = p.gender;
+      document.getElementById("profHeight").value = p.height;
+      document.getElementById("profWeight").value = p.weight;
+      document.getElementById("profBodyFat").value = p.bodyFat;
+      document.getElementById("profBmiDisplay").value = calcBmi(p.height, p.weight);
+      document.getElementById("profileAvatarPreview").innerHTML = p.avatar ? `<img src="${esc(p.avatar)}" alt="avatar" />` : "💪";
+      document.getElementById("autoAvatarChk").checked=!!p.autoAvatar;document.getElementById("profLevel").value=p.level||"intermediate";document.getElementById("profUnit").value=p.unit||"kg";
+    }
+
+    function recalcProfilePreview() {
+      const h = parseFloat(document.getElementById("profHeight").value);
+      const w = parseFloat(document.getElementById("profWeight").value);
+      document.getElementById("profBmiDisplay").value = calcBmi(h, w);
+    }
+
+    function handleProfileAvatarUpload(e) {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      compressImageFile(file, 512, 0.85).then(dataUrl => {
+        const prev = state.profile.avatar;
+        state.profile.avatar = dataUrl;
+        if (!safeSetItem("pb_profile", JSON.stringify(state.profile))) {
+          state.profile.avatar = prev;
+          alert(STORAGE_FULL_MSG);
+          return;
+        }
+        renderProfileForm(); renderHome();
+      }).catch(() => alert("⚠️ 讀唔到呢張相，請揀過另一張。"));
+    }
+
+    function saveProfile() {
+      state.profile.name = document.getElementById("profName").value.trim() || "肌佬勇者";
+      state.profile.gender = document.getElementById("profGender").value;
+      state.profile.height = parseFloat(document.getElementById("profHeight").value) || 175;
+      state.profile.weight = parseFloat(document.getElementById("profWeight").value) || 72;
+      state.profile.bodyFat = parseFloat(document.getElementById("profBodyFat").value) || "";
+      state.profile.autoAvatar=document.getElementById("autoAvatarChk").checked;state.profile.level=document.getElementById("profLevel").value;state.profile.unit=document.getElementById("profUnit").value;state.profile.onboarded=true;localStorage.setItem("pb_profile", JSON.stringify(state.profile));playSfx("bell");
+      alert("✅ 個人資料已儲存！");
+      goScreen("home");
+    }
+
+    function calcDayPresetVolume(dayKey) {
+      const raw = state.workouts[dayKey].exercises.reduce((sum, ex) => sum + (ex.weight * ex.reps * ex.sets), 0);
+      const withShield = Math.round(raw); // HP=planned volume exactly
+      return state.coopMode ? withShield * 2 : withShield;
+    }
+
+    function getEffectiveMaxHp() {
+      if (state.lockedMaxHp !== null) return state.lockedMaxHp;
+      return calcDayPresetVolume(state.currentDay);
+    }
+
+    function toggleCoopMode() {
+      if (state.battleStarted && state.totalDamage > 0) {
+        alert("⚠️ 戰鬥進行中無法切換單人／雙人模式，請先結算或切換訓練日重設。");
+        return;
+      }
+      playSfx("click");
+      state.coopMode = !state.coopMode;
+      state.coopActivePlayer = 1;
+      state.p1Damage = 0;
+      state.p2Damage = 0;
+      state.currentHp = calcDayPresetVolume(state.currentDay);
+      renderBattle();
+    }
+
+    function setActiveCoopPlayer(pNum) {
+      playSfx("click");
+      state.coopActivePlayer = pNum;
+      renderBattle();
+    }
+
+    function resetBattle(dayKey){preparedResultCard=null;state.currentDay=dayKey||state.currentDay;state.battleStarted=false;state.battleStartedAt=null;state.lockedMaxHp=null;state.overdrivePhase=false;state.overdriveRound=0;state.phaseDamage=0;state.phaseDamageBaseline=0;state.rage=0;state.totalDamage=0;state.p1Damage=0;state.p2Damage=0;state.sessionLogs=[];state.sessionSets=[];state.sessionSaved=false;state.sessionId=Date.now();state.lastAttackTime=0;Object.values(state.workouts).forEach(d=>{d.exercises=d.exercises.filter(e=>!e.added);d.exercises.forEach(e=>e.completed=0)});stopBattleTimer();skipRestTimer();state.elapsedSec=0;state.currentHp=calcDayPresetVolume(state.currentDay);const t=document.getElementById("battleTimerText");if(t)t.textContent="00:00";renderBattle()}
+    function newBattle(){if(state.totalDamage>0&&!confirm("開新一課會清除今課未儲存進度，確定？"))return;resetBattle(state.currentDay)}
+    function abandonBattle(){if(!confirm("放棄今課？未儲存進度會清除。"))return;resetBattle(state.currentDay);goScreen("home")}
+    function selectDay(dayKey) {if(dayKey!==state.currentDay&&state.battleStarted&&state.totalDamage>0&&!confirm("你正在戰鬥中，切換訓練日會重設今場進度，確定切換？"))return;playSfx("click");resetBattle(dayKey)}
+    // Timers are timestamp-based: mobile browsers pause setInterval when the
+    // screen is off / app is backgrounded, so never count ticks. Elapsed and
+    // remaining time are always derived from Date.now() on each sync.
+    function syncBattleTimer(now) {
+      if (state.battleStartedAt) {
+        const t = typeof now === "number" ? now : Date.now();
+        state.elapsedSec = Math.max(0, Math.floor((t - state.battleStartedAt) / 1000));
+      }
+      const el = document.getElementById("battleTimerText");
+      if (el) el.textContent = formatSec(state.elapsedSec);
+      return state.elapsedSec;
+    }
+
+    function startBattle() {
+      if (state.battleStarted) { syncBattleTimer(); return; }
+      playSfx("crit");
+      state.battleStarted = true;
+      if (state.lockedMaxHp === null) {
+        state.lockedMaxHp = calcDayPresetVolume(state.currentDay);
+        state.currentHp = state.lockedMaxHp;
+      }
+      // Resume from any already-counted seconds instead of restarting at 0.
+      state.battleStartedAt = Date.now() - Math.max(0, state.elapsedSec || 0) * 1000;
+      if (state.battleInterval) clearInterval(state.battleInterval);
+      state.battleInterval = setInterval(() => syncBattleTimer(), 1000);
+      syncBattleTimer();
+      renderBattle();
+    }
+
+    function stopBattleTimer() {
+      // Freeze the final duration first so settlement/share/burn use the
+      // true wall-clock length even if the last interval tick was paused.
+      syncBattleTimer();
+      if (state.battleInterval) clearInterval(state.battleInterval);
+      state.battleInterval = null;
+      state.battleStartedAt = null;
+    }
+
+    function formatSec(sec) {
+      const total = Math.max(0, Math.floor(Number(sec) || 0));
+      const m = String(Math.floor(total / 60)).padStart(2, "0");
+      const s = String(total % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function updateExerciseField(exId,field,delta){playSfx("click");const ex=state.workouts[state.currentDay].exercises.find(i=>i.id===exId);if(!ex)return;let v=ex[field]+delta;if(field==="weight"){const cap=/腿推/.test(ex.name)?500:(/啞鈴/.test(ex.name)?100:300);v=Math.min(cap,Math.max(0,Math.round(v*10)/10))}else v=Math.min(100,Math.max(1,v));ex[field]=v;if(state.lockedMaxHp===null)state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}
+    function setExerciseField(exId,field,rawValue){const ex=state.workouts[state.currentDay].exercises.find(i=>i.id===exId);if(!ex)return;let v=Number(rawValue);if(!isFinite(v)){renderBattle();return}if(field==="weight"){if(state.profile.unit==="lbs")v=v/2.20462;const cap=/腿推|深蹲|硬拉/.test(ex.name)?500:(/啞鈴|單邊/.test(ex.name)?100:300);if(v<=0||v>cap){alert(`⚠️ ${ex.name} 重量要喺 0.1–${cap}kg 之間，${Math.round(v*10)/10}kg 已拒絕`);renderBattle();return}v=Math.round(v*10)/10}else{v=Math.round(v);if(v<1||v>100){alert("⚠️ 每組次數要喺 1–100 下之間，已拒絕");renderBattle();return}}ex[field]=v;playSfx("click");if(state.lockedMaxHp===null)state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}
+    function addTrainingExercise(){if(state.battleStarted||state.lockedMaxHp!==null){alert("已經開戰喇，新增項目要開戰前加；而家想加操請用下面補刀。");return}if(state.currentDay==="cardio")return;playSfx("click");const ex={id:"added-"+Date.now()+"-"+Math.floor(Math.random()*100000),name:"新增訓練項目",weight:20,reps:10,sets:4,completed:0,isDualCable:false,added:true};state.workouts[state.currentDay].exercises.push(ex);state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle();state.pickerIsNew=true;openPicker(ex.id)}
+    function removeAddedExercise(exId){if(state.battleStarted||state.lockedMaxHp!==null)return;const day=state.workouts[state.currentDay];day.exercises=day.exercises.filter(e=>!(e.id===exId&&e.added));state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}
+    function renameExercise(exId) {
+      playSfx("click");
+      const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
+      if (!ex) return;
+      openPicker(exId);return; const newName=null;
+      if (newName && newName.trim()) {
+        ex.name = newName.trim();
+        renderBattle();
+      }
+    }
+
+    function toggleDualCableMode(exId) {
+      playSfx("click");
+      const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
+      if (!ex) return;
+      if (ex.name === "蝴蝶機夾胸") {
+        ex.name = "龍門架夾胸(雙邊總重)";
+        ex.weight = 40;
+      } else {
+        ex.name = "蝴蝶機夾胸";
+        ex.weight = 60;
+      }
+      if (state.lockedMaxHp === null) {
+        state.currentHp = calcDayPresetVolume(state.currentDay);
+      }
+      renderBattle();
+    }
+
+    function triggerDamagePopup(text) {
+      const layer = document.getElementById("dmgPopupLayer");
+      const el = document.createElement("div");
+      el.className = "dmg-popup";
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    function attackWithExercise(exId, btnEl) {
+      triggerButtonFeedback(btnEl);
+      const ex = state.workouts[state.currentDay].exercises.find(item => item.id === exId);
+      if (!ex) return;
+
+      const bypass = document.getElementById("bypassCooldownChk").checked;
+      const now = Date.now();
+      if (!bypass && state.lastAttackTime > 0 && (now - state.lastAttackTime) < 20000) {
+        playSfx("click");
+        const wait = Math.ceil((20000 - (now - state.lastAttackTime)) / 1000);
+        alert(`⏳ 蓄力冷卻中！請至少休息 ${wait} 秒再完成下一組（或勾選「免冷卻」試玩）。`);
+        return;
+      }
+
+      const v=validateSet(ex.name,ex.weight,ex.reps);if(!v.ok){alert(v.msg);return} if(!state.battleStarted) startBattle();
+      state.lastAttackTime = now;
+
+      let baseDmg = Math.round(ex.weight * ex.reps);
+      let isUltimate = false;
+      if (state.rage >= 100) {
+        baseDmg = Math.round(baseDmg * 1.05);
+        state.rage = 0;
+        isUltimate = true;
+      } else {
+        state.rage = Math.min(100, state.rage + 25);
+      }
+
+      const actorTag=state.coopMode?`[P${state.coopActivePlayer}] `:"";recordSet({exId:ex.id,name:ex.name,weight:ex.weight,reps:ex.reps,dmg:baseDmg,volume:ex.weight*ex.reps,player:state.coopActivePlayer,day:state.currentDay,verified:v.verified});applyDamageToBoss(baseDmg,`${actorTag}${ex.name} (${ex.weight}kg×${ex.reps})${v.verified?"":" ⚠️未驗證"}`,isUltimate,true);saveLastAndPR(ex.name,ex.weight,ex.reps);
+      startRestTimer();
+    }
+
+    function onFinisherSelectChange() {
+      const val = document.getElementById("finisherPresetSelect").value;
+      const isCardio = val.startsWith("CARDIO|");
+      document.getElementById("customFinisherNameWrap").style.display = val === "CUSTOM" ? "flex" : "none";
+      document.getElementById("finisherCardioWrap").style.display = isCardio ? "block" : "none";
+      document.getElementById("finisherWeightGrid").style.display = isCardio ? "none" : "";
+      document.getElementById("finisherAttackBtn").textContent = isCardio
+        ? "🔥 打出有氧補刀（分鐘×MET×32）"
+        : "🔥 打出補刀連擊（+10% 追擊加成）";
+    }
+
+    function executeFinisherAttack(btnEl) {
+      triggerButtonFeedback(btnEl);
+      const sel = document.getElementById("finisherPresetSelect").value;
+      if (sel.startsWith("CARDIO|")) {
+        // 有氧補刀：沿用有氧日 cardioDamage 公式同未驗證標記，唔加重量補刀嘅+10%。
+        // recordSet 會標籤當前超頻階段，recalcSession 只扣當前階段 HP。
+        const [, metStr, cardioName] = sel.split("|");
+        const met = Number(metStr);
+        const minutes = Number(document.getElementById("finisherMinutes").value) || 0;
+        if (minutes <= 0 || minutes > 180) { alert("入分鐘先（1–180）"); return; }
+        const res = cardioDamage(minutes, met);
+        if (!state.battleStarted) startBattle();
+        const actorTag = state.coopMode ? `[P${state.coopActivePlayer}] ` : "";
+        recordSet({exId:"finisher-cardio",name:"⚡補刀：有氧："+cardioName,weight:met,reps:res.minutes,dmg:res.damage,volume:0,player:state.coopActivePlayer,day:state.currentDay,verified:false});
+        applyDamageToBoss(res.damage,`${actorTag}⚡補刀：🏃 ${cardioName} ${res.minutes}分鐘（有效${res.effective}，${res.rounds}回合）⚠️未驗證`,true,true);
+        startRestTimer();
+        return;
+      }
+      const name = sel === "CUSTOM"
+        ? (document.getElementById("customFinisherName").value.trim() || "自訂補刀動作")
+        : sel;
+      let w=parseFloat(document.getElementById("finisherWeight").value)||0;let r=parseInt(document.getElementById("finisherReps").value,10)||0;const bw=/掌上壓|引體上升|雙槓/.test(name);if(bw)w=Number(state.profile.weight)||70;const v=validateSet(name,w,r);if(!v.ok){alert(v.msg);return}if(!state.battleStarted)startBattle();const dmg=Math.round(w*r*1.1);const actorTag=state.coopMode?`[P${state.coopActivePlayer}] `:"";recordSet({exId:"finisher",name:"⚡補刀："+name,weight:w,reps:r,dmg,volume:w*r,player:state.coopActivePlayer,day:state.currentDay,verified:v.verified});applyDamageToBoss(dmg,`${actorTag}⚡補刀：${name} (${w}kg×${r})`,true,true);saveLastAndPR(name,w,r);
+      startRestTimer();
+    }
+
+    function applyDamageToBoss(dmg,logLabel,isCrit,alreadyRecorded){if(!alreadyRecorded){state.totalDamage+=dmg;state.currentHp=Math.max(0,state.currentHp-dmg)}state.sessionLogs.push(`${logLabel} ➔ -${dmg} HP`);const art=document.getElementById("bossCardArt");art.classList.remove("shake");void art.offsetWidth;art.classList.add("shake");playSfx(isCrit?"crit":"hit");triggerDamagePopup(isCrit?`💥 破甲重擊 -${dmg}!`:`-${dmg}`);renderBattle()}
+
+    function activateOverdrive() {
+      if (state.currentHp > 0) return; // only from a defeated phase; double-tap must not reset HP
+      state.overdrivePhase = true;
+      state.overdriveRound++;
+      // Phase baseline: damage dealt in earlier phases must not be deducted
+      // again from this phase's HP. Sets are tagged with their phase in
+      // recordSet and recalcSession only sums the current phase.
+      state.phaseDamageBaseline = state.totalDamage;
+      state.phaseDamage = 0;
+      const extraHp = Math.max(1500, Math.round(getEffectiveMaxHp() * 0.35));
+      state.lockedMaxHp = extraHp;
+      state.currentHp = extraHp;
+      playSfx("crit");
+      renderBattle();
+    }
+
+    function finishRestTimer() {
+      if (state.restInterval) clearInterval(state.restInterval);
+      state.restInterval = null;
+      state.restEndsAt = null;
+      state.restSec = 0;
+      state.restLastBeepSec = null;
+      const banner = document.getElementById("restBanner");
+      if (banner) banner.classList.remove("active");
+      const el = document.getElementById("restTimerText");
+      if (el) el.textContent = formatSec(0);
+      playSfx("bell");setTimeout(()=>playSfx("bell"),350);if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);
+    }
+
+    function syncRestTimer(now) {
+      if (!state.restEndsAt) return state.restSec;
+      const t = typeof now === "number" ? now : Date.now();
+      const remaining = Math.ceil((state.restEndsAt - t) / 1000);
+      if (remaining <= 0) { finishRestTimer(); return 0; }
+      state.restSec = remaining;
+      const el = document.getElementById("restTimerText");
+      if (el) el.textContent = formatSec(state.restSec);
+      // Beep once per final second; a background jump straight past the
+      // end finishes above instead of replaying missed beeps.
+      if (state.restSec <= 3 && state.restLastBeepSec !== state.restSec) {
+        state.restLastBeepSec = state.restSec;
+        playSfx("click");
+      }
+      return state.restSec;
+    }
+
+    function startRestTimer() {
+      if (state.restInterval) clearInterval(state.restInterval);
+      state.restSec = state.restSeconds||90;
+      state.restEndsAt = Date.now() + state.restSec * 1000;
+      state.restLastBeepSec = null;
+      document.getElementById("restBanner").classList.add("active");
+      document.getElementById("restTimerText").textContent = formatSec(state.restSec);
+      state.restInterval = setInterval(() => syncRestTimer(), 1000);
+    }
+
+    function resetRestTimer() { playSfx("click"); startRestTimer(); }
+    function skipRestTimer() {
+      playSfx("click");
+      if (state.restInterval) clearInterval(state.restInterval);
+      state.restInterval = null;
+      state.restEndsAt = null;
+      state.restLastBeepSec = null;
+      const banner = document.getElementById("restBanner");
+      if (banner) banner.classList.remove("active");
+    }
+
+    // Returning from screen-off / background: intervals may have been
+    // paused the whole time, so resync both timers from timestamps at once.
+    function syncTimersOnReturn() { syncBattleTimer(); syncRestTimer(); }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) syncTimersOnReturn(); });
+    window.addEventListener("focus", syncTimersOnReturn);
+    window.addEventListener("pageshow", syncTimersOnReturn);
+
+    function renderBattle() {
+      const tabsEl = document.getElementById("dayTabs");
+      tabsEl.innerHTML = Object.keys(state.workouts).map(k => `
+        <button class="day-tab ${k === state.currentDay ? "active" : ""}" onclick="selectDay('${k}')">
+          ${state.workouts[k].label}
+        </button>
+      `).join("");
+
+      const day = state.workouts[state.currentDay];
+      const maxHp = getEffectiveMaxHp();
+      const hpPct = maxHp > 0 ? Math.max(0, Math.min(100, (state.currentHp / maxHp) * 100)) : 0;
+
+      const arena = document.getElementById("bossArena");
+      arena.classList.toggle("overdrive", state.overdrivePhase);
+      arena.classList.toggle("coop-mode", state.coopMode);
+
+      document.getElementById("bossStageTag").textContent = state.overdrivePhase
+        ? `PHASE ${state.overdriveRound + 1} · 超頻狂暴型態`
+        : (state.coopMode ? "CO-OP · 雙人合作 Boss (2x HP)" : "PHASE 1 · 部位主宰");
+      document.getElementById("bossHpLockNote").textContent = state.lockedMaxHp === null
+        ? "開戰前改重量自動調校HP"
+        : "戰鬥中 HP 已鎖定";
+
+      document.getElementById("bossNameDisplay").textContent = day.bossName;
+      document.getElementById("bossHpText").textContent = `${state.currentHp.toLocaleString()} / ${maxHp.toLocaleString()}`;
+      const hpFill = document.getElementById("bossHpFill");
+      hpFill.style.width = hpPct + "%";
+      hpFill.classList.toggle("overdrive-fill", state.overdrivePhase);
+
+      document.getElementById("ragePctText").textContent = `${state.rage}%`;
+      document.getElementById("rageBarFill").style.width = `${state.rage}%`;
+
+      document.getElementById("bossCardArt").innerHTML = `
+        <img src="${day.cardImg}" alt="${day.bossName}" />
+        <span class="zoom-hint">🔍 放大</span>
+      `;
+
+      document.getElementById("overdriveBanner").style.display = state.currentHp === 0 ? "block" : "none";
+      document.getElementById("totalDmgBadge").textContent = `累計輸出: ${state.totalDamage.toLocaleString()}`;
+      document.getElementById("startBattleBtn").textContent = state.battleStarted ? "🔥 戰鬥中" : "⚔️ 開戰";
+      const bossRules=document.getElementById("bossRulesCard"); if(bossRules) bossRules.style.display = state.battleStarted ? "none" : "";
+
+      const coopBtn = document.getElementById("coopToggleBtn");
+      coopBtn.textContent = state.coopMode ? "🤝 雙人合作" : "👤 單人模式";
+      const coopBar = document.getElementById("coopBar");
+      coopBar.classList.toggle("active", state.coopMode);
+      if (state.coopMode) {
+        document.getElementById("p1DmgText").textContent = state.p1Damage.toLocaleString();
+        document.getElementById("p2DmgText").textContent = state.p2Damage.toLocaleString();
+        document.getElementById("p1TurnBtn").className = `btn btn-sm ${state.coopActivePlayer === 1 ? "btn-gold" : "btn-outline"}`;
+        document.getElementById("p2TurnBtn").className = `btn btn-sm ${state.coopActivePlayer === 2 ? "btn-gold" : "btn-outline"}`;
+      }
+
+      const listEl = document.getElementById("exerciseList");
+      listEl.innerHTML = day.exercises.map(ex => `
+        <div class="ex-card ${ex.completed >= ex.sets ? "done" : ""}">
+          <div class="ex-header">
+            <div>
+              <span class="ex-name">${esc(ex.name)}</span>${ex.added?'<span class="chip">新增項目</span>':""}<span class="chip">${loadLabel(ex.name)}</span>${lastWeight(ex.name)?`<span class="chip">上次 ${lastWeight(ex.name)}kg</span>`:""}
+              <span style="font-size:11px; color:var(--gold); margin-left:6px;">(${ex.completed}/${ex.sets}組)</span>
+            </div>
+            <div style="display:flex; gap:4px;">
+              ${ex.isDualCable ? `<button class="btn btn-outline btn-sm" onclick="toggleDualCableMode('${ex.id}')">切換龍門架</button>` : ""}
+              ${ex.added && !state.battleStarted ? `<button class="btn btn-outline btn-sm" onclick="removeAddedExercise('${ex.id}')">刪除項目</button>` : ""}
+              <button class="btn btn-outline btn-sm" onclick="renameExercise('${ex.id}')">✏️ 改動作</button>
+            </div>
+          </div>
+          <div class="stepper-row">
+            <div class="stepper-box">
+              <button onclick="updateExerciseField('${ex.id}', 'weight', -2.5)">-</button>
+              <span style="display:flex;align-items:center;gap:2px"><input class="stepper-input" type="number" inputmode="decimal" min="0.1" step="0.5" value="${state.profile.unit==="lbs"?Math.round(ex.weight*2.20462*10)/10:ex.weight}" aria-label="${esc(ex.name)}重量，撳入直接改" title="撳入直接改重量" onchange="setExerciseField('${ex.id}','weight',this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span class="stepper-unit">${state.profile.unit==="lbs"?"lbs":"kg"}</span></span>
+              <button onclick="updateExerciseField('${ex.id}', 'weight', 2.5)">+</button>
+            </div>
+            <div class="stepper-box">
+              <button onclick="updateExerciseField('${ex.id}', 'reps', -1)">-</button>
+              <span style="display:flex;align-items:center;gap:2px"><input class="stepper-input" type="number" inputmode="numeric" min="1" max="100" step="1" value="${ex.reps}" aria-label="${esc(ex.name)}次數，撳入直接改" title="撳入直接改次數" onchange="setExerciseField('${ex.id}','reps',this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span class="stepper-unit">下</span></span>
+              <button onclick="updateExerciseField('${ex.id}', 'reps', 1)">+</button>
+            </div>
+            <button class="btn btn-gold btn-sm" onclick="attackWithExercise('${ex.id}', this)">💥 攻擊</button>
+          </div>
+        </div>
+      `).join("") + (state.currentDay !== "cardio" && !state.battleStarted && state.lockedMaxHp === null
+        ? `<button class="add-exercise-btn" onclick="addTrainingExercise()">➕ 新增訓練項目<span style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);margin-top:3px">開戰前預先加動作，Boss HP 會跟住自動調整；開戰後加操先用補刀</span></button>`
+        : "");
+    }
+
+    function askConfirmFinish() {
+      playSfx("click");
+      document.getElementById("confirmFinishModal").classList.add("active");
+    }
+
+    function closeConfirmFinish() {
+      playSfx("click");
+      document.getElementById("confirmFinishModal").classList.remove("active");
+    }
+
+    function proceedToFinishSummary() {
+      playSfx("bell");
+      document.getElementById("confirmFinishModal").classList.remove("active");
+      stopBattleTimer();
+      skipRestTimer();
+      state.pendingPostPhoto = "";
+      document.getElementById("postPhotoStatus").textContent = "";
+
+      const day = state.workouts[state.currentDay];
+      const victory = state.currentHp === 0 || state.overdrivePhase;
+      const coopLine = state.coopMode
+        ? `<div><strong>雙人貢獻：</strong>P1 (${state.p1Damage.toLocaleString()}) · P2 (${state.p2Damage.toLocaleString()})</div>`
+        : "";
+
+      const planned=day.exercises.reduce((a,e)=>a+e.sets,0),done=day.exercises.reduce((a,e)=>a+Math.min(e.completed,e.sets),0),vol=state.sessionSets.reduce((a,x)=>a+(x.volume||0),0);
+      document.getElementById("summaryStatsBox").innerHTML=`<div><strong>討伐目標：</strong>${esc(day.label)} — ${esc(day.bossName)}</div><div><strong>結果：</strong>${victory?"🏆 討伐成功！":"⚠️ 未完全擊倒"}</div><div><strong>總傷害：</strong>${state.totalDamage.toLocaleString()} DMG｜<strong>總訓練量：</strong>${Math.round(vol).toLocaleString()} kg</div><div><strong>完成率：</strong>${planned?Math.round(done/planned*100):0}%（${done}/${planned}組）</div>${coopLine}<div><strong>時長：</strong>${formatSec(state.elapsedSec)}</div><div><strong>PR：</strong>${esc(prSummary())}</div><hr><b>逐組明細</b>${state.sessionSets.map((x,i)=>`<div>${i+1}. ${esc(x.name)} ${isCardioSet(x)?`${x.reps}分鐘（MET ${x.weight}）`:`${x.weight}kg×${x.reps}`} ＝ ${x.dmg.toLocaleString()} DMG${x.verified?"":" ⚠️未驗證"}</div>`).join("")||"<div>未有組數</div>"}`;
+      document.getElementById("finishModal").classList.add("active");
+      prepareResultCard(); // 預先整好戰績卡，撳分享嗰下先即刻彈到系統分享
+    }
+
+    function handlePostWorkoutPhoto(e) {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      document.getElementById("postPhotoStatus").textContent = "⏳ 處理相片中…";
+      compressImageFile(file, 1280, 0.82).then(dataUrl => {
+        state.pendingPostPhoto = dataUrl;
+        document.getElementById("postPhotoStatus").textContent = "✅ 已拍攝體態照（已壓縮）！儲存時寫入本機相簿；自動做頭像要你開咗開關先會。";
+      }).catch(() => {
+        state.pendingPostPhoto = "";
+        document.getElementById("postPhotoStatus").textContent = "⚠️ 讀唔到呢張相，請重新影過。";
+      });
+    }
+
+    // 戰績卡預先整好：撳掣後先 await 載圖會過咗手機嘅「用戶即時操作」時限，
+    // navigator.share 會被拒（NotAllowedError）跌落淨下載，所以結算一開就預備。
+    var preparedResultCard = null;
+    let preparingResultCard = null;
+    function resultCardFilename(d){ d=d||new Date(); const p=n=>String(n).padStart(2,"0"); return `pumpbattle-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`; }
+    function resultCardKey(){ return state.currentDay + "|" + state.totalDamage + "|" + state.sessionSets.length; }
+    function setShareStatus(msg){ const el=document.getElementById("shareStatus"); if(el) el.textContent=msg||""; }
+    function prepareResultCard(){
+      const key = resultCardKey();
+      if (preparedResultCard && preparedResultCard.key === key) return Promise.resolve(preparedResultCard);
+      if (preparingResultCard && preparingResultCard.key === key) return preparingResultCard.promise;
+      setShareStatus("⏳ 準備緊戰績卡…");
+      const promise = (async () => {
+        const canvas = await buildResultCardCanvas();
+        const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+        if (!blob) throw new Error("no blob");
+        const file = new File([blob], resultCardFilename(), { type: "image/png" });
+        preparedResultCard = { key, canvas, file };
+        setShareStatus("✅ 戰績卡準備好，撳掣會下載一份，再彈分享揀 App。");
+        return preparedResultCard;
+      })().catch(e => { setShareStatus("⚠️ 戰績卡準備失敗，撳掣會再試。"); throw e; });
+      preparingResultCard = { key, promise };
+      return promise;
+    }
+
+    function downloadPreparedCard(prep){
+      const a=document.createElement("a");a.download=prep.file.name;
+      a.href=URL.createObjectURL(prep.file);document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    }
+    function shareBattleResult() {
+      syncBattleTimer();
+      playSfx("click");
+      const day = state.workouts[state.currentDay];
+      const url = window.location.href;
+      const text = `⚔️ 我啱啱喺《肌戰 PumpBattle — 肌佬救世界！》完成【${day.label}】，打出 ${state.totalDamage.toLocaleString()} 總傷害（用時 ${formatSec(state.elapsedSec)}）！一齊嚟操肌打怪：${url}`;
+      const prep = (preparedResultCard && preparedResultCard.key === resultCardKey()) ? preparedResultCard : null;
+      if (!prep) {
+        // 未預備好：而家整，整好要用戶再撳一次，先保留到即時操作資格彈分享
+        setShareStatus("⏳ 準備緊戰績卡，準備好請再撳一次「下載及分享」。");
+        return prepareResultCard().then(() => {
+          setShareStatus("✅ 戰績卡準備好，請再撳一次「下載及分享戰績卡」。");
+        }).catch(() => {
+          setShareStatus("⚠️ 戰績卡生成失敗，請再撳一次試下。");
+        });
+      }
+      const copyFallback = async (msg) => {
+        if (navigator.clipboard) { try { await navigator.clipboard.writeText(text); } catch (_) {} }
+        alert(msg);
+      };
+      if (!navigator.share) {
+        // 冇系統分享（例如用 file:// 開本機檔、舊瀏覽器）：下載 + 複製，講明點先彈到
+        downloadPreparedCard(prep);
+        setShareStatus("🖼️ 已下載戰績卡，並複製戰績文字。");
+        return copyFallback("🖼️ 已下載戰績卡，並複製戰績文字與 App 連結，可以一齊貼上分享畀朋友。\n\n（呢個瀏覽器／開法冇系統分享功能；用 https 網址版喺手機 Chrome 開，先會彈出揀 App 分享。）");
+      }
+      // 有系統分享：同一撳入面即刻叫 share（唔好 await 任何嘢先），跟住下載一份
+      const filePayload = { title: "肌戰 PumpBattle", text, files: [prep.file] };
+      const canShareFiles = !navigator.canShare || navigator.canShare(filePayload);
+      let sharePromise;
+      try {
+        sharePromise = navigator.share(canShareFiles ? filePayload : { title: "肌戰 PumpBattle", text, url });
+      } catch (e) {
+        sharePromise = Promise.reject(e);
+      }
+      downloadPreparedCard(prep); // 分享彈緊都照下載一份，取消分享都保留
+      setShareStatus(canShareFiles ? "📤 已下載戰績卡，彈緊分享揀 App（連圖）…" : "📤 已下載戰績卡，彈緊分享揀 App（文字連結，圖喺下載入面）…");
+      return Promise.resolve(sharePromise).then(() => {
+        setShareStatus("✅ 已下載戰績卡，分享完成。");
+      }).catch(async (e) => {
+        if (e && e.name === "AbortError") { setShareStatus("🖼️ 已下載戰績卡，你取消咗分享。"); return; }
+        if (canShareFiles) {
+          // 帶圖分享被拒：退一步彈文字連結分享，唔好淨下載
+          try {
+            await navigator.share({ title: "肌戰 PumpBattle", text, url });
+            setShareStatus("✅ 已下載戰績卡（圖喺下載入面），文字連結分享完成。");
+            return;
+          } catch (e2) {
+            if (e2 && e2.name === "AbortError") { setShareStatus("🖼️ 已下載戰績卡，你取消咗分享。"); return; }
+          }
+        }
+        setShareStatus("🖼️ 已下載戰績卡，並複製戰績文字。");
+        await copyFallback("🖼️ 已下載戰績卡，並複製戰績文字與 App 連結，可以一齊貼上分享畀朋友！");
+      });
+    }
+    function downloadCanvasPng(canvas){
+      const a=document.createElement("a");a.download=resultCardFilename();a.href=canvas.toDataURL("image/png");a.click();
+    }
+
+    function confirmSaveAndCloseFinish(){if(state.sessionSaved)return;state.sessionSaved=true;playSfx("click");
+      const day = state.workouts[state.currentDay];
+      const dateStr = new Date().toLocaleDateString("zh-HK");
+
+      state.history.unshift({
+        id: Date.now(),
+        date: dateStr,
+        dayLabel: day.label,
+        bossName: day.bossName,
+        totalDamage: state.totalDamage,
+        duration: formatSec(state.elapsedSec),
+        coop: state.coopMode,
+        logs: state.sessionLogs.slice(0,50), sets:state.sessionSets, dayKey:state.currentDay, volume:state.sessionSets.reduce((a,x)=>a+(x.volume||0),0), weight:parseFloat(document.getElementById("finishWeight").value)||null
+      });
+      localStorage.setItem("pb_history", JSON.stringify(state.history));
+
+      if (state.pendingPostPhoto) {
+        const photoEntry = {
+          id: Date.now(),
+          date: dateStr,
+          dayLabel: day.label, weight:parseFloat(document.getElementById("finishWeight").value)||null,
+          imageUrl: state.pendingPostPhoto
+        };
+        const nextAlbum = [photoEntry, ...state.album];
+        if (safeSetItem("pb_album", JSON.stringify(nextAlbum))) {
+          state.album = nextAlbum;
+          if (state.profile.autoAvatar) {
+            const prevAvatar = state.profile.avatar;
+            state.profile.avatar = state.pendingPostPhoto;
+            if (!safeSetItem("pb_profile", JSON.stringify(state.profile))) state.profile.avatar = prevAvatar;
+          }
+        } else {
+          // Workout history is already saved above; only the photo failed. Say so clearly.
+          setTimeout(() => alert("✅ 課表紀錄已儲存，但" + STORAGE_FULL_MSG), 50);
+          state.pendingPostPhoto = "";
+        }
+      }
+
+      const fw=parseFloat(document.getElementById("finishWeight").value);if(fw>=30&&fw<=250){const wl=safeParse("pb_weightlog",[]);wl.push({date:dateStr,weight:fw});localStorage.setItem("pb_weightlog",JSON.stringify(wl));state.profile.weight=fw;localStorage.setItem("pb_profile",JSON.stringify(state.profile))}
+      document.getElementById("finishModal").classList.remove("active");resetBattle(state.currentDay);
+      goScreen("home");
+    }
+
+    function getMyCumulativeDmg() {
+      return state.history.reduce((sum, item) => sum + (item.totalDamage || 0), 0);
+    }
+
+    function copyMyFriendCode() {
+      playSfx("click");
+      const payload = {
+        name: state.profile.name || "肌佬勇者",
+        totalDmg: getMyCumulativeDmg(),
+        wins: state.history.length,
+        bmi:calcBmi(state.profile.height,state.profile.weight),gender:state.profile.gender,weight:state.profile.weight,byDay:myByDay()};
+      const code = "PB-" + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code);
+        alert("📋 已複製你嘅戰友對戰碼！直接 WhatsApp 傳畀朋友貼上即可。");
+      } else {
+        prompt("請複製你嘅戰友對戰碼：", code);
+      }
+    }
+
+    function importFriendCode() {
+      playSfx("click");
+      const raw = prompt("請貼上朋友傳畀你嘅戰友對戰碼（PB-...）：");
+      if (!raw || !raw.trim().startsWith("PB-")) {
+        if (raw) alert("⚠️ 格式唔正確，請確認以 PB- 開頭。");
+        return;
+      }
+      try {
+        const jsonStr = decodeURIComponent(escape(atob(raw.trim().slice(3))));
+        const friend = JSON.parse(jsonStr);
+        if(!friend.name||typeof friend.name!=="string")throw new Error();friend.name=friend.name.slice(0,30);friend.totalDmg=Math.min(10000000,Math.max(0,Number(friend.totalDmg)||0));friend.wins=Math.min(10000,Math.max(0,Number(friend.wins)||0));friend.weight=Math.min(250,Math.max(30,Number(friend.weight)||70));friend.gender=["男","女","其他"].includes(friend.gender)?friend.gender:"其他";friend.demo=false;
+        const existingIdx = state.friends.findIndex(f => f.name === friend.name);
+        if (existingIdx >= 0) state.friends[existingIdx] = friend;
+        else state.friends.push(friend);
+        localStorage.setItem("pb_friends", JSON.stringify(state.friends));
+        playSfx("bell");
+        renderLeaderboard();
+      } catch (e) {
+        alert("⚠️ 無法解析戰友碼，請確認有冇複製漏字。");
+      }
+    }
+
+    function renderLeaderboard() {
+      const me = {
+        name: (state.profile.name || "肌佬勇者") + " (我)",
+        totalDmg: getMyCumulativeDmg(),
+        wins: state.history.length,
+        bmi: calcBmi(state.profile.height, state.profile.weight),
+        isMe: true
+      };
+      const all = [me, ...state.friends].sort((a, b) => b.totalDmg - a.totalDmg);
+      document.getElementById("leaderboardList").innerHTML = all.map((p, idx) => `
+        <div class="card" style="padding:10px 12px; margin-bottom:8px; border-color:${p.isMe ? "var(--gold)" : "var(--border-subtle)"}; display:flex; align-items:center; justify-content:space-between;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="font-size:18px; font-weight:900; color:${idx === 0 ? "#facc15" : "var(--text-muted)"}; width:26px;">
+              ${idx === 0 ? "👑" : "#" + (idx + 1)}
+            </div>
+            <div>
+              <div style="font-size:14px; font-weight:800;">${p.name}</div>
+              <div style="font-size:11px; color:var(--text-muted);">討伐場數: ${p.wins} · BMI: ${p.bmi}</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:14px; font-weight:900; color:var(--emerald);">${p.totalDmg.toLocaleString()}</div>
+            <div style="font-size:10px; color:var(--text-muted);">累計總傷害</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderHistory() {
+      const el = document.getElementById("historyList");
+      if (!state.history.length) {
+        el.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted);">暫時未有戰鬥紀錄，快啲去開戰打怪！</div>`;
+        return;
+      }
+      el.innerHTML = state.history.map(item => `
+        <div class="card card-gold">
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--gold);">
+            <span>${item.date} · ${item.dayLabel} ${item.coop ? "🤝合作" : ""}</span>
+            <span>⏱️ ${item.duration}</span>
+          </div>
+          <div style="font-size:16px; font-weight:900; margin:4px 0;">討伐：${item.bossName}</div>
+          <div style="font-size:13px; color:var(--emerald); font-weight:700;">總輸出：${item.totalDamage.toLocaleString()} DMG</div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">
+            ${(item.logs || []).join(" ｜ ")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function clearHistory() {
+      if (!confirm("確定清除所有歷史戰績？")) return;
+      state.history = [];
+      localStorage.setItem("pb_history", "[]");
+      renderHistory();
+    }
+
+    function handleManualAlbumUpload(e) {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      compressImageFile(file, 1280, 0.82).then(dataUrl => {
+        const entry = {
+          id: Date.now(),
+          date: new Date().toLocaleDateString("zh-HK"),
+          dayLabel: "體態紀錄",
+          imageUrl: dataUrl
+        };
+        const nextAlbum = [entry, ...state.album];
+        if (!safeSetItem("pb_album", JSON.stringify(nextAlbum))) {
+          alert(STORAGE_FULL_MSG);
+          return;
+        }
+        state.album = nextAlbum;
+        if (state.profile.autoAvatar) {
+          const prevAvatar = state.profile.avatar;
+          state.profile.avatar = dataUrl;
+          if (!safeSetItem("pb_profile", JSON.stringify(state.profile))) state.profile.avatar = prevAvatar;
+        }
+        renderAlbum();
+        if (typeof syncDailyQuests === "function") { syncDailyQuests(); renderDailyQuests(); }
+      }).catch(() => alert("⚠️ 讀唔到呢張相，請揀過另一張。"));
+    }
+
+    function renderAlbum() {
+      const grid = document.getElementById("albumGrid");
+      if (!state.album.length) {
+        grid.innerHTML = `<div class="card" style="grid-column:span 2; text-align:center; color:var(--text-muted);">相簿暫時未有相片。每次操練結算後影一張，就可以記錄身材進化！</div>`;
+        return;
+      }
+      grid.innerHTML = state.album.map((item, i) => `
+        <div class="album-item">
+          <img src="${item.imageUrl}" alt="體態照片" />
+          <div class="album-meta">
+            <div style="color:var(--gold-light); font-weight:800;">${item.date}</div>
+            <div>${item.dayLabel}</div>
+            <button type="button" class="btn btn-outline btn-sm album-delete-btn" onclick="deleteAlbumPhoto(${i})" aria-label="刪除呢張體態相">🗑️ 刪除相片</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    
+    // ===== 2026-12-12 modifications =====
+    DEFAULT_WORKOUTS.cardio={label:"有氧日",bossName:"心肺風暴魔神",cardImg:"legs.png?v=3",emoji:"🏃",exercises:[{id:"cardio1",name:"有氧訓練",weight:1,reps:1,sets:1,completed:0}]};
+    if(!state.workouts.cardio)state.workouts.cardio=JSON.parse(JSON.stringify(DEFAULT_WORKOUTS.cardio));
+    function loadLabel(n){if(/掌上壓|引體|雙槓/.test(n))return"徒手·體重計";if(/啞鈴/.test(n))return"單邊重量";if(/龍門架|雙邊/.test(n))return"雙邊總重";return"雙邊／總重"}
+    function displayWeight(kg){return state.profile.unit==="lbs"?Math.round(kg*2.20462*10)/10+" lbs":kg+" kg"}
+    function lastWeight(n){const m=safeParse("pb_last",{});return m[n]&&m[n].weight}
+    function saveLastAndPR(n,w,r){const m=safeParse("pb_last",{});m[n]={weight:w,reps:r,date:new Date().toISOString()};localStorage.setItem("pb_last",JSON.stringify(m));const pr=safeParse("pb_prs",{});if(!pr[n]||w>pr[n].weight||(w===pr[n].weight&&r>pr[n].reps)){pr[n]={weight:w,reps:r,date:new Date().toLocaleDateString("zh-HK")};localStorage.setItem("pb_prs",JSON.stringify(pr))}}
+    function prSummary(){const pr=safeParse("pb_prs",{});const a=Object.entries(pr).slice(0,5);return a.length?a.map(([n,x])=>`${n} ${x.weight}kg×${x.reps}`).join("、"):"未有PR"}
+    function recordSet(x){x.id=Date.now()+Math.random();if(x.phase===undefined)x.phase=state.overdriveRound;state.sessionSets.push(x);recalcSession()}
+    function recalcSession(){let rage=0,total=0,p1=0,p2=0,phaseTotal=0;Object.values(state.workouts).forEach(d=>d.exercises.forEach(e=>e.completed=0));state.sessionSets.forEach(x=>{total+=x.dmg;if((x.phase??0)===state.overdriveRound)phaseTotal+=x.dmg;if(x.player===2)p2+=x.dmg;else p1+=x.dmg;const ex=state.workouts[x.day]&&state.workouts[x.day].exercises.find(e=>e.id===x.exId);if(ex)ex.completed++;rage=rage>=100?0:Math.min(100,rage+25)});state.totalDamage=total;state.phaseDamage=phaseTotal;state.p1Damage=p1;state.p2Damage=p2;state.rage=rage;const max=state.lockedMaxHp??calcDayPresetVolume(state.currentDay);state.currentHp=Math.max(0,max-phaseTotal)}
+    function undoLastSet(){if(!state.sessionSets.length)return alert("未有組數可以撤銷");state.sessionSets.pop();state.sessionLogs.pop();recalcSession();renderBattle()}
+    function deleteSet(i){state.sessionSets.splice(i,1);recalcSession();renderBattle()}
+    function isCardioSet(x){return x&&(x.exId==="finisher-cardio"||x.exId==="cardio1"||String(x.name||"").includes("有氧："))}
+    function editSet(i){const x=state.sessionSets[i];if(isCardioSet(x)){const m=prompt("分鐘（1–180）",x.reps);if(m===null)return;const minutes=Number(m);if(!isFinite(minutes)||minutes<=0||minutes>180)return alert("入分鐘先（1–180）");const res=cardioDamage(minutes,Number(x.weight)||0);x.reps=res.minutes;x.dmg=res.damage;x.volume=x.exId==="finisher-cardio"?0:res.damage;x.verified=false;recalcSession();renderBattle();return}const w=prompt("重量 kg",x.weight);if(w===null)return;const r=prompt("次數",x.reps);if(r===null)return;const v=validateSet(x.name,w,r);if(!v.ok)return alert(v.msg);x.weight=v.weight;x.reps=v.reps;x.volume=v.weight*v.reps;x.dmg=Math.round(x.volume*(x.name.includes("補刀")?1.1:1));x.verified=v.verified;recalcSession();renderBattle()}
+    function renderSessionSets(){const el=document.getElementById("sessionSetList");if(!el)return;if(!state.sessionSets.length){el.innerHTML="未有組數";return}const row=(x,i,latest)=>`<div class="set-row${latest?" latest-set":""}"><span>${latest?"⭐ 最新一組｜":""}${i+1}. ${esc(x.name)} ${isCardioSet(x)?`${x.reps}分鐘（MET ${x.weight}）`:`${x.weight}kg×${x.reps}`} -${x.dmg}${x.verified?"":" ⚠️未驗證"}</span><span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${latest?`<button class="btn btn-outline btn-sm" onclick="undoLastSet()">撤銷</button>`:""}<button class="btn btn-outline btn-sm" onclick="editSet(${i})">編輯</button><button class="btn btn-outline btn-sm" onclick="deleteSet(${i})">刪除</button></span></div>`;const last=state.sessionSets.length-1;const older=state.sessionSets.slice(0,last).map((x,i)=>row(x,i,false)).reverse().join("");el.innerHTML=row(state.sessionSets[last],last,true)+(older?`<div class="older-sets-label">之前組數（碌落去睇／改）</div><div class="older-sets">${older}</div>`:"")}
+    const _renderBattle=renderBattle;renderBattle=function(){_renderBattle();renderSessionSets();renderCardio()};
+    function setRestSeconds(v){state.restSeconds=Math.min(180,Math.max(60,Number(v)||90))}
+    function openPicker(id){state.pickerExId=id;document.getElementById("pickerModal").classList.add("active");renderPicker()}
+    function closePicker(){document.getElementById("pickerModal").classList.remove("active");if(state.pickerIsNew){state.pickerIsNew=false;const day=state.workouts[state.currentDay];const ex=day.exercises.find(e=>e.id===state.pickerExId);if(ex&&ex.added&&ex.name==="新增訓練項目"){day.exercises=day.exercises.filter(e=>e.id!==ex.id);if(state.lockedMaxHp===null)state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}}}
+    function allExercises(){const a=[];Object.values(DEFAULT_WORKOUTS).forEach(d=>d.exercises.forEach(e=>a.push(e.name)));["掌上壓","引體上升","雙槓撐體","捲腹","平板支撐","波比跳","開合跳"].forEach(n=>a.push(n));return[...new Set(a)]}
+    function renderPicker(){const q=(document.getElementById("pickerSearch").value||"").trim();document.getElementById("pickerList").innerHTML=allExercises().filter(n=>!q||n.includes(q)).map(n=>`<button class="btn btn-outline" style="margin:3px 0" onclick="applyExercise('${esc(n)}')">${esc(n)} <span class="chip">${loadLabel(n)}</span></button>`).join("")}
+    function applyExercise(n){state.pickerIsNew=false;const ex=state.workouts[state.currentDay].exercises.find(e=>e.id===state.pickerExId);if(ex){ex.name=n;if(/掌上壓|引體|雙槓/.test(n))ex.weight=Number(state.profile.weight)||70;else if(lastWeight(n))ex.weight=lastWeight(n)}closePicker();if(state.lockedMaxHp===null)state.currentHp=calcDayPresetVolume(state.currentDay);renderBattle()}
+    function applyCustomExercise(){const n=document.getElementById("pickerCustom").value.trim();if(n)applyExercise(n.slice(0,40))}
+    function renderCardio(){let el=document.getElementById("cardioCard");if(state.currentDay!=="cardio"){if(el)el.remove();return}document.querySelectorAll(".ex-card").forEach(e=>e.style.display="none");if(el)return;el=document.createElement("div");el.id="cardioCard";el.className="card card-gold";el.innerHTML=`<h3 class="section-title">🏃 有氧日</h3><p style="font-size:12px">攻擊力＝有效分鐘×MET×32；45分鐘後遞減（46–75分鐘80%、75分鐘後60%），每5分鐘＝1回合。手動紀錄未經驗證，朋友榜排名只作參考。</p><label>活動</label><select id="cardioType"><option value="7">跑步機斜路 MET 7.0</option><option value="4.8">跑步機平路快行 MET 4.8</option><option value="8.5">跑步機跑步 MET 8.5</option><option value="6.8">單車 MET 6.8</option><option value="5">橢圓機 MET 5.0</option><option value="7">划船機 MET 7.0</option><option value="9.3">樓梯機 MET 9.3</option></select><label>分鐘（上限180）</label><input id="cardioMin" type="number" value="30" min="1" max="180"><button class="btn btn-gold" onclick="attackCardio(this)">🔥 有氧攻擊</button><div id="cardioPreview"></div>`;document.getElementById("exerciseList").prepend(el)}
+    function attackCardio(btn){triggerButtonFeedback(btn);const sel=document.getElementById("cardioType"),name=sel.options[sel.selectedIndex].text,met=Number(sel.value),res=cardioDamage(document.getElementById("cardioMin").value,met);if(res.minutes<=0)return alert("入分鐘先");if(!state.battleStarted)startBattle();recordSet({exId:"cardio1",name:"有氧："+name,weight:met,reps:res.minutes,dmg:res.damage,volume:res.damage,player:state.coopActivePlayer,day:"cardio",verified:false});applyDamageToBoss(res.damage,`🏃 ${name} ${res.minutes}分鐘（有效${res.effective}，${res.rounds}回合）⚠️未驗證`,true,true);startRestTimer()}
+    function myByDay(){const m={chest:0,back:0,legs:0,shoulders:0,arms:0,cardio:0};state.history.forEach(h=>{if(h.dayKey&&m[h.dayKey]!==undefined)m[h.dayKey]+=h.totalDamage||0});return m}
+    function tier(rel){return rel>=800?"👑 傳說級":rel>=500?"💎 鑽石級":rel>=300?"🥇 黃金級":rel>=150?"🥈 白銀級":"🥉 青銅級"}
+    renderLeaderboard=function(){const gender=document.getElementById("lbGender")?.value||"all",day=document.getElementById("lbDay")?.value||"all";const me={name:(state.profile.name||"肌佬勇者")+" (我)",totalDmg:getMyCumulativeDmg(),wins:state.history.length,gender:state.profile.gender,weight:state.profile.weight,byDay:myByDay(),isMe:true};let all=[me,...(state.friends||[]).filter(f=>f&&!f.demo)];all=all.filter(p=>gender==="all"||p.gender===gender).map(p=>{const dmg=day==="all"?p.totalDmg:((p.byDay||{})[day]||0);const rel=dmg/Math.max(30,Number(p.weight)||70);return{...p,dmg,rel}}).sort((a,b)=>b.rel-a.rel);const emptyHint=(state.friends||[]).filter(f=>f&&!f.demo).length?"":`<div class="card" style="text-align:center;color:var(--text-muted)">未加入朋友。複製你嘅戰友碼俾朋友，或者貼上朋友嘅戰友碼，就會一齊排名。</div>`;document.getElementById("leaderboardList").innerHTML=all.map((p,i)=>`<div class="card" style="padding:10px;margin-bottom:8px"><b>${i===0?"👑":"#"+(i+1)} ${esc(p.name)}</b> <span class="chip">${esc(p.gender||"")}</span><span class="chip">${tier(p.rel)}</span><div style="font-size:12px">相對分數 ${p.rel.toFixed(1)}（傷害${p.dmg.toLocaleString()}÷體重${p.weight||70}kg）· 場數${p.wins||0}</div></div>`).join("")+emptyHint};
+    renderHistory=function(){const pr=safeParse("pb_prs",{}),wl=safeParse("pb_weightlog",[]);document.getElementById("historyExtras").innerHTML=`<div class="card"><h3 class="section-title">🏅 PR清單</h3>${Object.entries(pr).map(([n,x])=>`<div>${esc(n)}：${x.weight}kg×${x.reps}（${esc(x.date)}）</div>`).join("")||"未有PR"}<h3 class="section-title" style="margin-top:10px">⚖️ 體重走勢</h3>${wl.length?wl.slice(-12).map(x=>`<div>${esc(x.date)}：${x.weight}kg ${"█".repeat(Math.max(1,Math.round((x.weight-40)/3)))}</div>`).join(""):"結算時填體重就會有走勢"}</div>`;const el=document.getElementById("historyList");el.innerHTML=state.history.length?state.history.map(h=>`<div class="card card-gold"><div>${esc(h.date)} · ${esc(h.dayLabel)} ${h.coop?"🤝":""}</div><b>討伐：${esc(h.bossName)}</b><div>總輸出 ${Number(h.totalDamage||0).toLocaleString()} DMG｜訓練量 ${Math.round(h.volume||0).toLocaleString()}kg ${h.weight?"｜體重"+h.weight+"kg":""}</div><div style="font-size:11px;color:var(--text-muted)">${(h.logs||[]).map(esc).join(" ｜ ")}</div></div>`).join(""):`<div class="card">暫時未有紀錄</div>`};
+    renderAlbum=function(){
+      if(!Array.isArray(state.album))state.album=[];
+      const cmpA=document.getElementById("cmpA"),cmpB=document.getElementById("cmpB");
+      // 記住對比揀緊邊兩張相（用相本身認，唔用 index），刪相後 index 移位都唔會揀錯相
+      const prevA=cmpA&&cmpA.options.length?state.album[Number(cmpA.value)]:undefined;
+      const prevB=cmpB&&cmpB.options.length?state.album[Number(cmpB.value)]:undefined;
+      const opts=state.album.map((x,i)=>`<option value="${i}">${esc(x.date)} ${esc(x.dayLabel)}${x.weight?" "+x.weight+"kg":""}</option>`).join("");
+      if(cmpA)cmpA.innerHTML=opts;
+      if(cmpB)cmpB.innerHTML=opts;
+      let aIdx=state.album.indexOf(prevA),bIdx=state.album.indexOf(prevB);
+      if(aIdx<0)aIdx=state.album.findIndex((_,i)=>i!==bIdx);
+      if(aIdx<0&&state.album.length)aIdx=0;
+      if(bIdx<0)bIdx=state.album.findIndex((_,i)=>i!==aIdx);
+      if(bIdx<0)bIdx=aIdx;
+      if(cmpA&&aIdx>=0)cmpA.value=String(aIdx);
+      if(cmpB&&bIdx>=0)cmpB.value=String(bIdx);
+      renderCompare();
+      document.getElementById("albumGrid").innerHTML=state.album.length?state.album.map((x,i)=>`<div class="album-item"><img src="${esc(x.imageUrl)}" alt="體態照片"><div class="album-meta"><div>${esc(x.date)}${x.weight?" · "+x.weight+"kg":""}</div><div>${esc(x.dayLabel)}</div><button type="button" class="btn btn-outline btn-sm album-delete-btn" onclick="deleteAlbumPhoto(${i})" aria-label="刪除呢張體態相">🗑️ 刪除相片</button></div></div>`).join(""):`<div class="card" style="grid-column:span 2; text-align:center; color:var(--text-muted);">相簿暫時未有相片。每次操練結算後影一張，就可以記錄身材進化！</div>`;
+    };
+    function deleteAlbumPhoto(index){
+      if(!Array.isArray(state.album))state.album=[];
+      const item=state.album[index];
+      if(!item)return;
+      const isAvatar=!!item.imageUrl&&state.profile.avatar===item.imageUrl;
+      const label=[item.date,item.dayLabel].filter(Boolean).join(" · ")+(item.weight?` · ${item.weight}kg`:"");
+      const msg=`確定刪除呢張體態相？\n${label}\n刪除後冇得復原。`+(isAvatar?"\n\n呢張相而家係你嘅頭像，刪除後頭像會一齊清除，變返 💪。":"");
+      if(!confirm(msg))return;
+      const removed=state.album.splice(index,1)[0];
+      const oldAvatar=state.profile.avatar;
+      if(isAvatar)state.profile.avatar="";
+      try{
+        localStorage.setItem("pb_album",JSON.stringify(state.album));
+        if(isAvatar)localStorage.setItem("pb_profile",JSON.stringify(state.profile));
+      }catch(e){
+        // 儲存失敗就還原，唔好出現畫面刪咗但重新整理又返嚟（或相反）
+        state.album.splice(index,0,removed);
+        state.profile.avatar=oldAvatar;
+        alert("⚠️ 刪除失敗，相片未刪到，請再試一次。");
+        return;
+      }
+      if(isAvatar){
+        const preview=document.getElementById("profileAvatarPreview");
+        if(preview)preview.innerHTML="💪";
+        renderHome();
+      }
+      // renderAlbum 會重建相簿格同對比選項；被刪嗰張如果係對比其中一邊，會自動揀返另一張
+      renderAlbum();
+    }
+    function renderCompare(){const a=state.album[document.getElementById("cmpA")?.value],b=state.album[document.getElementById("cmpB")?.value],box=document.getElementById("compareBox");if(!box)return;if(!a||!b||state.album.length<2){box.innerHTML="要兩張相先可以對比";return}box.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><figure><img src="${esc(a.imageUrl)}" style="width:100%"><figcaption>${esc(a.date)} ${a.weight?a.weight+"kg":""}</figcaption></figure><figure><img src="${esc(b.imageUrl)}" style="width:100%"><figcaption>${esc(b.date)} ${b.weight?b.weight+"kg":""}</figcaption></figure></div><div class="compare-wrap"><img src="${esc(a.imageUrl)}"><div class="compare-top" id="compareTop" style="width:50%"><img src="${esc(b.imageUrl)}"></div></div>`}
+    function setCompare(v){const el=document.getElementById("compareTop");if(el)el.style.width=v+"%"}
+    // 戰績卡動作圖：只用已確認可用嘅圖（胸5張＋T槓划船，見 pumpbattle-exercise-images/STATUS.md）。
+    // 未確認／未整嘅動作（高位下拉、分動式坐姿划船、腳/肩/手臂等）唔用圖，顯示佔位圖示，等批核後先加。
+    // 縮圖 160px WebP 以 base64 嵌入（合共約32KB），單一 HTML 部署唔使另外放圖檔。
+    const RESULT_CARD_IMAGES={"槓鈴臥推":"data:image/webp;base64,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","下胸推機":"data:image/webp;base64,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","蝴蝶機夾胸":"data:image/webp;base64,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","龍門架夾胸":"data:image/webp;base64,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","平胸推機":"data:image/webp;base64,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","T槓划船":"data:image/webp;base64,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"};
+    function resultCardImageKey(name){
+      const n=String(name||"").replace(/^⚡補刀：/,"").trim();
+      if(RESULT_CARD_IMAGES[n])return n;
+      if(n.startsWith("龍門架夾胸"))return "龍門架夾胸";
+      return null;
+    }
+    function groupSessionSets(sets){
+      const groups=[],byName={};
+      (sets||[]).forEach(s=>{
+        const raw=String(s.name||"未命名動作");
+        const isFinisher=raw.startsWith("⚡補刀：");
+        const name=raw.replace(/^⚡補刀：/,"").trim()||raw;
+        const isCardio=s.day==="cardio"||name.startsWith("有氧：");
+        if(!byName[name]){byName[name]={name,sets:0,totalReps:0,totalVolume:0,totalDamage:0,heaviestWeight:0,heaviestReps:0,hasFinisher:false,isCardio};groups.push(byName[name])}
+        const g=byName[name],w=Number(s.weight)||0,r=Number(s.reps)||0;
+        g.sets++;g.totalReps+=r;g.totalVolume+=Number(s.volume)||(w*r);g.totalDamage+=Number(s.dmg)||0;
+        if(isFinisher)g.hasFinisher=true;
+        if(w>g.heaviestWeight||(w===g.heaviestWeight&&r>g.heaviestReps)){g.heaviestWeight=w;g.heaviestReps=r}
+      });
+      return groups;
+    }
+    async function buildResultCardCanvas(){
+      syncBattleTimer();
+      const d=state.workouts[state.currentDay];
+      const vol=Math.round(state.sessionSets.reduce((a,s)=>a+(s.volume||0),0));
+      // 同一動作合併一行：組數＋最重嗰組＋該動作總訓練量，唔再截走組數
+      const groups=groupSessionSets(state.sessionSets);
+      const rowH=96,detailTop=582,detailHeadH=86;
+      const detailH=detailHeadH+Math.max(1,groups.length)*rowH+22;
+      const H=Math.max(1200,detailTop+detailH+150);
+      // 先載入已批核動作縮圖（base64，載唔到就用佔位圖示，唔阻下載）
+      const imgs={};
+      await Promise.all(groups.map(g=>new Promise(res=>{
+        const key=resultCardImageKey(g.name);
+        if(!key)return res();
+        const im=new Image();
+        const done=()=>res(); setTimeout(done,1500);
+        im.onload=()=>{imgs[g.name]=im;res()};
+        im.onerror=()=>res();
+        im.src=RESULT_CARD_IMAGES[key];
+      })));
+      const c=document.createElement("canvas");c.width=900;c.height=H;const x=c.getContext("2d");
+      const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+      // 背景：深藍紫漸變 + 紅金光暈（跟 app 金／深色主題）
+      const g=x.createLinearGradient(0,0,900,H);g.addColorStop(0,"#1a1e2c");g.addColorStop(.45,"#090a0f");g.addColorStop(.78,"#2a0f1e");g.addColorStop(1,"#12081f");
+      x.fillStyle=g;x.fillRect(0,0,900,H);
+      const glow=(cx,cy,r,col)=>{const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,col);rg.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=rg;x.fillRect(cx-r,cy-r,r*2,r*2)};
+      glow(790,90,520,"rgba(234,179,8,.38)");glow(60,H-80,560,"rgba(239,68,68,.30)");glow(450,H/2,620,"rgba(168,85,247,.16)");
+      // 斜紋速度線
+      x.save();x.globalAlpha=.10;x.strokeStyle="#fde047";x.lineWidth=10;
+      for(let i=-6;i<16;i++){x.beginPath();x.moveTo(i*110,H);x.lineTo(i*110+520,0);x.stroke()}
+      x.restore();
+      // 大水印 emoji（Boss／肌肉主題，低透明度唔阻字）
+      x.save();x.globalAlpha=.13;x.font="430px sans-serif";x.textAlign="right";x.fillText("💪",910,H-120);x.globalAlpha=.10;x.font="300px sans-serif";x.fillText("👑",880,330);x.restore();
+      // 金框
+      x.strokeStyle="#eab308";x.lineWidth=6;rr(28,28,844,H-56,34);x.stroke();
+      x.strokeStyle="rgba(253,224,71,.35)";x.lineWidth=2;rr(44,44,812,H-88,26);x.stroke();
+      // 標題
+      x.textAlign="left";x.fillStyle="#fde047";x.font="900 68px sans-serif";x.shadowColor="rgba(234,179,8,.65)";x.shadowBlur=24;
+      x.fillText("⚔️ 肌戰 PumpBattle",70,132);x.shadowBlur=0;
+      x.fillStyle="#f8fafc";x.font="700 44px sans-serif";x.fillText(`${d.label} — ${d.bossName}`,70,212);
+      x.fillStyle="#94a3b8";x.font="30px sans-serif";
+      x.fillText(new Date().toLocaleDateString("zh-HK")+(state.currentHp===0?"　·　🏆 Boss 討伐成功":"　·　🔥 戰鬥紀錄"),70,262);
+      // 主數據面板
+      x.fillStyle="rgba(19,22,32,.78)";rr(64,300,772,250,26);x.fill();x.strokeStyle="rgba(234,179,8,.55)";x.lineWidth=3;rr(64,300,772,250,26);x.stroke();
+      const stat=(label,val,yy,col)=>{x.fillStyle="#94a3b8";x.font="700 30px sans-serif";x.fillText(label,100,yy);x.fillStyle=col;x.font="900 52px sans-serif";x.textAlign="right";x.fillText(val,800,yy+4);x.textAlign="left"};
+      stat("💥 總傷害",state.totalDamage.toLocaleString()+" DMG",382,"#fde047");
+      stat("🏋️ 訓練量",vol.toLocaleString()+" kg",462,"#38bdf8");
+      stat("⏱️ 時長",formatSec(state.elapsedSec),532,"#10b981");
+      // 戰鬥明細：一個動作一行（圖＋組數＋最重一組＋總量），卡高跟動作數伸長，全部顯示
+      x.fillStyle="rgba(19,22,32,.72)";rr(64,detailTop,772,detailH,26);x.fill();x.strokeStyle="rgba(255,255,255,.16)";x.lineWidth=2;rr(64,detailTop,772,detailH,26);x.stroke();
+      x.fillStyle="#fde047";x.font="800 34px sans-serif";x.fillText(`🧾 戰鬥明細（${groups.length} 個動作 · ${state.sessionSets.length} 組）`,100,detailTop+58);
+      if(!groups.length){x.fillStyle="#cbd5e1";x.font="33px sans-serif";x.fillText("未有組數紀錄",100,detailTop+detailHeadH+44)}
+      groups.forEach((gr,i)=>{
+        const top=detailTop+detailHeadH+i*rowH,cy=top+rowH/2;
+        x.fillStyle=i%2?"rgba(255,255,255,.05)":"rgba(255,255,255,0)";rr(88,top+6,724,rowH-12,14);x.fill();
+        // 動作圖（已批核先有）／佔位圖示
+        const im=imgs[gr.name];
+        x.save();rr(104,cy-36,72,72,14);x.clip();
+        if(im){x.drawImage(im,104,cy-36,72,72)}
+        else{x.fillStyle="rgba(234,179,8,.18)";x.fillRect(104,cy-36,72,72);x.font="40px sans-serif";x.textAlign="center";x.fillText(gr.isCardio?"🏃":"💪",140,cy+14);x.textAlign="left"}
+        x.restore();x.strokeStyle="rgba(234,179,8,.5)";x.lineWidth=2;rr(104,cy-36,72,72,14);x.stroke();
+        // 動作名（太長先截名，唔截動作本身）
+        let nm=gr.name+(gr.hasFinisher?" ⚡":"");if(nm.length>14)nm=nm.slice(0,14)+"…";
+        x.fillStyle="#f8fafc";x.font="800 34px sans-serif";x.fillText(nm,196,cy-6);
+        x.fillStyle="#94a3b8";x.font="27px sans-serif";
+        x.fillText(gr.isCardio?`${gr.sets} 次 · 共 ${gr.totalReps} 分鐘`:`${gr.sets} 組 · 共 ${gr.totalReps} 下`,196,cy+34);
+        // 右邊：最重一組＋該動作總訓練量
+        x.textAlign="right";
+        x.fillStyle="#fde047";x.font="900 34px sans-serif";
+        x.fillText(gr.isCardio?`攻擊 ${Math.round(gr.totalDamage).toLocaleString()}`:`最重 ${gr.heaviestWeight}kg × ${gr.heaviestReps}`,796,cy-6);
+        x.fillStyle="#38bdf8";x.font="700 28px sans-serif";
+        x.fillText(gr.isCardio?"":`總量 ${Math.round(gr.totalVolume).toLocaleString()} kg`,796,cy+34);
+        x.textAlign="left";
+      });
+      // 槓鈴裝飾 + footer
+      const footY=detailTop+detailH+64;
+      x.save();x.translate(450,footY);x.fillStyle="#eab308";x.fillRect(-150,-7,300,14);
+      [-196,-164,164,196].forEach((px,i)=>{x.fillStyle=i%2?"#ef4444":"#334155";rr(px-16,-46,32,92,8);x.fill();x.strokeStyle="#fde047";x.lineWidth=2;rr(px-16,-46,32,92,8);x.stroke()});
+      x.restore();
+      x.fillStyle="#cbd5e1";x.font="700 28px sans-serif";x.textAlign="center";x.fillText("肌佬救世界！ · PumpBattle",450,footY+56);x.textAlign="left";
+      return c;
+    }
+    async function downloadResultCard(){
+      if(preparedResultCard&&preparedResultCard.key===resultCardKey()){downloadCanvasPng(preparedResultCard.canvas);return}
+      const prep=await prepareResultCard();
+      downloadCanvasPng(prep.canvas);
+    }
+    function finishOnboarding(){const lv=document.getElementById("obLevel").value,f=lv==="beginner"?0.5:lv==="advanced"?1.4:1;Object.values(state.workouts).forEach(d=>d.exercises.forEach(e=>e.weight=Math.max(2.5,Math.round(e.weight*f/2.5)*2.5)));const setW=(day,id,v)=>{const e=state.workouts[day].exercises.find(x=>x.id===id);if(e&&v>0)e.weight=Math.min(500,v)};setW("chest","c1",Number(document.getElementById("obBench").value));setW("legs","l1",Number(document.getElementById("obLeg").value));setW("back","b1",Number(document.getElementById("obLat").value));state.profile.level=lv;state.profile.onboarded=true;localStorage.setItem("pb_profile",JSON.stringify(state.profile));document.getElementById("onboardModal").classList.remove("active");resetBattle(state.currentDay)}
+    // last weights + onboarding + global tap ripple
+    Object.values(state.workouts).forEach(d=>d.exercises.forEach(e=>{if(lastWeight(e.name))e.weight=lastWeight(e.name)}));
+    document.addEventListener("pointerdown",e=>{const r=document.createElement("div");r.className="tap-ripple";r.style.left=e.clientX+"px";r.style.top=e.clientY+"px";document.body.appendChild(r);setTimeout(()=>r.remove(),600);if(e.target.closest("button")&&navigator.vibrate)navigator.vibrate(18)},{passive:true});
+    if(!state.profile.onboarded)setTimeout(()=>document.getElementById("onboardModal").classList.add("active"),400);
+
+
+    // ===== 每日任務 + 熱量第一階段（2026-12-16）=====
+    function hkDateKey(d){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Hong_Kong",year:"numeric",month:"2-digit",day:"2-digit"}).format(d||new Date())}catch(e){const x=d||new Date();return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}}
+    function normalizeDateKey(v){if(!v)return "";const a=String(v).match(/\d+/g);if(!a||a.length<3)return "";let y,m,d;if(a[0].length===4){y=+a[0];m=+a[1];d=+a[2]}else{d=+a[0];m=+a[1];y=+a[2]}if(y<100)y+=2000;return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+    function calcNutrition(p){
+      if(!p)return null;const age=Number(p.age),h=Number(p.height),w=Number(p.weight),act=Number(p.activity),goal=p.goal;
+      if(!isFinite(age)||age<13||age>100||!isFinite(h)||h<100||h>250||!isFinite(w)||w<30||w>250||![1.2,1.375,1.55,1.725].includes(act)||!["cut","maintain","bulk"].includes(goal))return null;
+      const c=p.gender==="男"?5:(p.gender==="女"?-161:-78);
+      const bmr=10*w+6.25*h-5*age+c,tdee=bmr*act;
+      let intake=goal==="cut"?tdee-400:(goal==="bulk"?tdee+250:tdee),floorApplied=false;
+      if(goal==="cut"&&intake<bmr){intake=bmr;floorApplied=true}
+      const proteinPerKg=goal==="cut"?2:(goal==="bulk"?1.8:1.6);
+      return{bmr:Math.round(bmr),tdee:Math.round(tdee),intake:Math.round(intake/10)*10,protein:Math.round(w*proteinPerKg/5)*5,proteinPerKg,floorApplied,goal,activity:act};
+    }
+    function nutritionHtml(n){
+      if(!n)return `<div class="nutrition-note">填年齡、活動量同目標先計到 BMR／TDEE／攝取同蛋白目標。活動量唔計刻意操練，避免同今課消耗重複計。數字只係估算，唔係醫療或營養專業意見；訓練要量力而為。</div>`;
+      const goalLabel=n.goal==="cut"?"減脂":(n.goal==="bulk"?"增肌":"維持");
+      return `<div class="nutrition-grid"><div class="nutrition-stat"><span>BMR 基礎代謝</span><b>${n.bmr.toLocaleString()} kcal</b></div><div class="nutrition-stat"><span>TDEE 每日總消耗</span><b>${n.tdee.toLocaleString()} kcal</b></div><div class="nutrition-stat"><span>${goalLabel}建議攝取</span><b>${n.intake.toLocaleString()} kcal</b></div><div class="nutrition-stat"><span>蛋白質目標</span><b>${n.protein} g</b><span style="font-size:11px;color:var(--text-muted)">${n.proteinPerKg} g/kg</span></div></div>${n.floorApplied?`<div class="nutrition-note">⚠️ 減脂攝取已托底到 BMR，唔好再減得咁急；減幅要再細／諮詢專業人士。</div>`:""}<div class="nutrition-note">⚠️ BMR／TDEE／蛋白質目標／今課消耗都係估算，唔係醫療或營養專業意見。如有疾病、食藥、懷孕或飲食相關問題，請先諮詢醫生／註冊營養師。訓練要量力而為，痛就停。實際需要會因肌肉量、日常活動、睡眠同身體狀況而唔同；用 2–3 星期體重走勢再微調，唔好只跟一日數字。今課消耗只展示，唔自動加落建議攝取。</div>`;
+    }
+    function estimateSessionBurn(){
+      syncBattleTimer();
+      const w=Number(state.profile.weight)||0;if(w<30||w>250)return null;
+      const cardio=(state.sessionSets||[]).filter(x=>x.day==="cardio"||String(x.name||"").startsWith("有氧："));
+      if(cardio.length){const kcal=cardio.reduce((a,x)=>a+(Number(x.weight)||0)*3.5*w/200*Math.min(180,Math.max(0,Number(x.reps)||0)),0);return Math.round(kcal/10)*10}
+      const mins=Math.min(180,(Number(state.elapsedSec)||0)/60);if(mins<=0)return null;
+      return Math.round((5*3.5*w/200*mins)/10)*10;
+    }
+    const DAILY_QUESTS=[
+      {id:"workout",icon:"⚔️",label:"完成並儲存今日課表",exp:50},
+      {id:"photo",icon:"📸",label:"影一張體態相",exp:20},
+      {id:"weight",icon:"⚖️",label:"記今日體重",exp:20},
+      {id:"protein",icon:"🥩",label:"達蛋白質目標",exp:30}
+    ];
+    function loadDailyQuests(){
+      const today=hkDateKey();let q=safeParse("pb_daily_quests",null);
+      if(!q||q.date!==today)q={date:today,done:{},proteinGrams:"",weightKg:"",allBonus:false,lastAward:""};
+      if(!q.done)q.done={};return q;
+    }
+    function loadRewards(){const r=safeParse("pb_rewards",null);return r&&isFinite(r.exp)&&isFinite(r.coins)?{exp:Math.max(0,r.exp),coins:Math.max(0,r.coins)}:{exp:0,coins:0}}
+    function saveDailyQuests(q){localStorage.setItem("pb_daily_quests",JSON.stringify(q))}
+    function completeDailyQuest(id){
+      const q=loadDailyQuests();if(q.done[id])return false;
+      const def=DAILY_QUESTS.find(x=>x.id===id);if(!def)return false;
+      q.done[id]=true;const r=loadRewards();r.exp+=def.exp;
+      let msg=`${def.icon} 每日任務完成：${def.label} +${def.exp} EXP`;
+      if(DAILY_QUESTS.every(x=>q.done[x.id])&&!q.allBonus){q.allBonus=true;r.exp+=30;msg+=`；🎉 全完成獎金 +30 EXP`}
+      q.lastAward=msg;saveDailyQuests(q);localStorage.setItem("pb_rewards",JSON.stringify(r));return true;
+    }
+    function syncDailyQuests(){
+      const today=hkDateKey();let changed=false;
+      if((state.history||[]).some(h=>normalizeDateKey(h.date)===today))changed=completeDailyQuest("workout")||changed;
+      if((state.album||[]).some(a=>normalizeDateKey(a.date)===today))changed=completeDailyQuest("photo")||changed;
+      const wl=safeParse("pb_weightlog",[]);
+      if(Array.isArray(wl)&&wl.some(x=>normalizeDateKey(x.date)===today))changed=completeDailyQuest("weight")||changed;
+      const q=loadDailyQuests(),n=calcNutrition(state.profile);
+      if(n&&Number(q.proteinGrams)>=n.protein)changed=completeDailyQuest("protein")||changed;
+      return changed;
+    }
+    function renderDailyQuests(){
+      const box=document.getElementById("dailyQuestBox");if(!box)return;
+      syncDailyQuests();const q=loadDailyQuests(),r=loadRewards(),n=calcNutrition(state.profile);
+      const doneCount=DAILY_QUESTS.filter(x=>q.done[x.id]).length,level=Math.floor(r.exp/500)+1;
+      const action=id=>{
+        if(q.done[id])return `<span class="quest-done">✅ 已完成</span>`;
+        if(id==="workout")return `<button class="btn btn-gold btn-sm" onclick="goScreen('battle')">去打</button>`;
+        if(id==="photo")return `<button class="btn btn-outline btn-sm" onclick="goScreen('album')">去影</button>`;
+        if(id==="weight")return `<span class="quest-input"><input id="questWeightInput" type="number" min="30" max="250" step="0.1" placeholder="kg" value="${esc(q.weightKg||"")}"><button class="btn btn-outline btn-sm" onclick="saveQuestWeight()">記</button></span>`;
+        if(id==="protein")return n?`<span class="quest-input"><input id="questProteinInput" type="number" min="0" max="500" step="1" placeholder="g" value="${esc(q.proteinGrams||"")}"><button class="btn btn-outline btn-sm" onclick="saveQuestProtein()">記</button></span>`:`<button class="btn btn-outline btn-sm" onclick="goScreen('profile')">填目標</button>`;
+        return "";
+      };
+      box.innerHTML=`<div class="card card-gold daily-quest-card"><h3 class="section-title">📋 每日任務（${doneCount}/4）</h3><div style="font-size:12px;color:var(--text-muted)">Lv ${level} · ⭐ ${r.exp.toLocaleString()} EXP · 香港時間午夜重置，自動派獎唔重複</div>${q.lastAward?`<div style="font-size:12px;color:#6ee7b7;margin-top:6px">${esc(q.lastAward)}</div>`:""}${DAILY_QUESTS.map(x=>`<div class="quest-row"><span>${x.icon} ${x.label}${x.id==="protein"&&n?`（目標 ${n.protein}g${q.proteinGrams?`，已記 ${esc(q.proteinGrams)}g`:""}）`:""}<br><span class="quest-reward">+${x.exp} EXP</span></span>${action(x.id)}</div>`).join("")}<div class="nutrition-note">全完成額外 +30 EXP。蛋白只記今日總克數，唔做食物資料庫。</div></div>`;
+      const nh=document.getElementById("nutritionHomeBox");
+      if(nh)nh.innerHTML=`<div class="card"><h3 class="section-title">🔥 今日熱量目標</h3>${nutritionHtml(n)}${n?"":`<button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="goScreen('profile')">去個人資料填</button>`}</div>`;
+    }
+    function saveQuestWeight(){
+      const v=parseFloat(document.getElementById("questWeightInput")?.value);
+      if(!(v>=30&&v<=250)){alert("⚠️ 體重要喺 30–250kg 之間");return}
+      const q=loadDailyQuests();q.weightKg=v;saveDailyQuests(q);
+      const wl=safeParse("pb_weightlog",[]);const today=hkDateKey();
+      const existing=Array.isArray(wl)?wl.findIndex(x=>normalizeDateKey(x.date)===today):-1;
+      if(existing>=0)wl[existing].weight=v;else wl.push({date:new Date().toLocaleDateString("zh-HK"),weight:v});
+      localStorage.setItem("pb_weightlog",JSON.stringify(wl));
+      state.profile.weight=v;localStorage.setItem("pb_profile",JSON.stringify(state.profile));
+      completeDailyQuest("weight");renderHome();
+    }
+    function saveQuestProtein(){
+      const v=parseFloat(document.getElementById("questProteinInput")?.value),n=calcNutrition(state.profile);
+      if(!n){alert("⚠️ 先喺個人資料填年齡、活動量同目標");return}
+      if(!(v>=0&&v<=500)){alert("⚠️ 蛋白質要喺 0–500g 之間");return}
+      const q=loadDailyQuests();q.proteinGrams=v;saveDailyQuests(q);
+      if(v>=n.protein)completeDailyQuest("protein");else{q.lastAward=`🥩 已記 ${v}g，仲差 ${Math.ceil(n.protein-v)}g 先達 ${n.protein}g 目標`;saveDailyQuests(q)}
+      renderDailyQuests();
+    }
+    function profileFormNutrition(){
+      return calcNutrition({gender:document.getElementById("profGender")?.value,height:parseFloat(document.getElementById("profHeight")?.value),weight:parseFloat(document.getElementById("profWeight")?.value),age:parseFloat(document.getElementById("profAge")?.value),activity:parseFloat(document.getElementById("profActivity")?.value),goal:document.getElementById("profGoal")?.value});
+    }
+    function renderNutritionProfile(){const el=document.getElementById("nutritionProfileBox");if(el)el.innerHTML=nutritionHtml(profileFormNutrition())}
+    const _renderHomeDaily=renderHome;renderHome=function(){_renderHomeDaily();renderDailyQuests()};
+    const _renderProfileDaily=renderProfileForm;renderProfileForm=function(){_renderProfileDaily();const p=state.profile;const age=document.getElementById("profAge"),act=document.getElementById("profActivity"),goal=document.getElementById("profGoal");if(age)age.value=p.age||"";if(act)act.value=p.activity||"";if(goal)goal.value=p.goal||"";renderNutritionProfile()};
+    const _recalcDaily=recalcProfilePreview;recalcProfilePreview=function(){_recalcDaily();renderNutritionProfile()};
+    const _saveProfileDaily=saveProfile;saveProfile=function(){
+      const age=parseFloat(document.getElementById("profAge")?.value);
+      if(document.getElementById("profAge")?.value&&!(age>=13&&age<=100)){alert("⚠️ 年齡要喺 13–100 歲之間");return}
+      state.profile.age=isFinite(age)?age:"";
+      state.profile.activity=parseFloat(document.getElementById("profActivity")?.value)||"";
+      state.profile.goal=document.getElementById("profGoal")?.value||"";
+      _saveProfileDaily();
+    };
+    const _proceedDaily=proceedToFinishSummary;proceedToFinishSummary=function(){
+      _proceedDaily();const burn=estimateSessionBurn(),box=document.getElementById("summaryStatsBox");
+      if(box)box.innerHTML+=`<div><strong>今課估算消耗：</strong>${burn==null?"未計到（要體重同訓練時長）":burn.toLocaleString()+" kcal（估算，唔自動加落攝取目標）"}</div>`;
+    };
+    const _confirmSaveDaily=confirmSaveAndCloseFinish;confirmSaveAndCloseFinish=function(){
+      if(state.sessionSaved)return;if(!(state.sessionSets||[]).length){alert("⚠️ 未有組數，唔可以儲存空課表");return}const burn=estimateSessionBurn(),hadPhoto=!!state.pendingPostPhoto,fw=parseFloat(document.getElementById("finishWeight")?.value);
+      _confirmSaveDaily();
+      if(state.history[0]&&burn!=null){state.history[0].burnKcal=burn;localStorage.setItem("pb_history",JSON.stringify(state.history))}
+      completeDailyQuest("workout");if(hadPhoto)completeDailyQuest("photo");if(fw>=30&&fw<=250)completeDailyQuest("weight");
+      renderDailyQuests();
+    };
+    const _renderAlbumDaily=renderAlbum;renderAlbum=function(){_renderAlbumDaily();syncDailyQuests()};
+
+
+
+    // ===== Store v1 P0: data backup export / import =====
+    function collectBackupData(){
+      const data={};
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k&&k.startsWith("pb_"))data[k]=localStorage.getItem(k);
+      }
+      return data;
+    }
+    function buildBackupPayload(){
+      return {app:"PumpBattle",type:"pumpbattle-backup",version:1,exportedAt:new Date().toISOString(),data:collectBackupData()};
+    }
+    function validateBackupPayload(payload){
+      if(!payload||typeof payload!=="object")return{ok:false,msg:"檔案內容唔係有效備份。"};
+      if(payload.type!=="pumpbattle-backup"||payload.app!=="PumpBattle")return{ok:false,msg:"呢個唔係肌戰備份檔。"};
+      if(payload.version!==1)return{ok:false,msg:"備份版本唔支援（version "+String(payload.version)+"）。"};
+      const data=payload.data;
+      if(!data||typeof data!=="object"||Array.isArray(data))return{ok:false,msg:"備份檔冇資料。"};
+      const keys=Object.keys(data);
+      if(!keys.length)return{ok:false,msg:"備份檔係空嘅。"};
+      for(const k of keys){
+        if(!/^pb_[a-z0-9_]+$/i.test(k))return{ok:false,msg:"備份檔含有唔正常嘅項目（"+k+"），已拒絕匯入。"};
+        if(typeof data[k]!=="string")return{ok:false,msg:"備份檔項目 "+k+" 格式錯誤，已拒絕匯入。"};
+        try{JSON.parse(data[k])}catch(e){return{ok:false,msg:"備份檔項目 "+k+" 已損壞，已拒絕匯入。"}}
+      }
+      return{ok:true,keys};
+    }
+    function applyBackupData(data){
+      // Snapshot current pb_* so a mid-restore failure can roll back.
+      const before=collectBackupData();
+      try{
+        Object.keys(before).forEach(k=>{if(!(k in data))localStorage.removeItem(k)});
+        Object.keys(data).forEach(k=>localStorage.setItem(k,data[k]));
+        return true;
+      }catch(e){
+        try{
+          Object.keys(collectBackupData()).forEach(k=>localStorage.removeItem(k));
+          Object.keys(before).forEach(k=>localStorage.setItem(k,before[k]));
+        }catch(_){}
+        return false;
+      }
+    }
+    function exportBackup(){
+      const status=document.getElementById("backupStatus");
+      try{
+        const payload=buildBackupPayload();
+        const count=Object.keys(payload.data).length;
+        if(!count){if(status)status.textContent="⚠️ 而家未有紀錄可以備份。";return}
+        const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});
+        const url=URL.createObjectURL(blob);
+        const d=new Date(),pad=n=>String(n).padStart(2,"0");
+        const a=document.createElement("a");
+        a.href=url;
+        a.download="pumpbattle-backup-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+".json";
+        document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),4000);
+        if(status)status.textContent="✅ 已匯出備份（"+count+" 項資料，包含體態相）。請將檔案存好，唔好亂傳俾人。";
+      }catch(e){
+        if(status)status.textContent="⚠️ 匯出失敗，請再試一次。";
+      }
+    }
+    function handleBackupImport(e){
+      const file=e.target.files[0];
+      e.target.value="";
+      const status=document.getElementById("backupStatus");
+      if(!file)return;
+      if(file.size>25*1024*1024){if(status)status.textContent="⚠️ 備份檔太大（超過 25MB），已拒絕匯入。";return}
+      const reader=new FileReader();
+      reader.onload=()=>{
+        let payload;
+        try{payload=JSON.parse(String(reader.result||""))}
+        catch(err){if(status)status.textContent="⚠️ 呢個檔案唔係有效嘅肌戰備份（讀唔到內容），冇改動你嘅紀錄。";return}
+        const v=validateBackupPayload(payload);
+        if(!v.ok){if(status)status.textContent="⚠️ "+v.msg+" 冇改動你嘅紀錄。";return}
+        const when=payload.exportedAt?new Date(payload.exportedAt).toLocaleString("zh-HK"):"未知時間";
+        if(!confirm("確定匯入呢個備份？\n\n備份時間："+when+"\n資料項目："+v.keys.length+" 項\n\n匯入會覆蓋而家手機入面嘅肌戰紀錄同體態相，唔可以還原。")) {
+          if(status)status.textContent="已取消匯入，冇改動你嘅紀錄。";
+          return;
+        }
+        if(!applyBackupData(payload.data)){
+          if(status)status.textContent="⚠️ 匯入失敗（可能儲存空間不足），已盡量還原原本紀錄。請先刪除部分舊體態相再試。";
+          return;
+        }
+        if(status)status.textContent="✅ 匯入成功，重新載入中…";
+        setTimeout(()=>location.reload(),600);
+      };
+      reader.onerror=()=>{if(status)status.textContent="⚠️ 讀唔到呢個檔案，冇改動你嘅紀錄。"};
+      reader.readAsText(file);
+    }
+    // Exposed for automated tests only; no UI depends on this.
+    window.PBBackup={collectBackupData,buildBackupPayload,validateBackupPayload,applyBackupData};
+
+    renderHome();
+  </script>
+</body>
+</html>
